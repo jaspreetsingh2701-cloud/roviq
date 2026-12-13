@@ -18,13 +18,68 @@ The current quality workflow reduces the impact of that execution:
 
 These controls reduce exposure; they do not make executing untrusted code risk-free. Package lifecycle scripts and the code under test still execute in the runner. Action SHA pinning fixes the referenced action revision but does not independently pin every transitive dependency used internally by a composite action.
 
+## What is `GITHUB_TOKEN`, and where did it come from?
+
+We did **not** create a personal access token (PAT), generate a token manually, copy a token from account settings, or add a token value to this repository.
+
+GitHub automatically creates a short-lived, repository-scoped `GITHUB_TOKEN` for each GitHub Actions workflow run. GitHub makes it available to the workflow so approved workflow steps and actions can interact with the repository and GitHub APIs when needed. It is managed by GitHub; there is no token string in this repository for a maintainer to rotate manually.
+
+The token is not automatically all-powerful. Its permissions are controlled by GitHub's repository/organisation Actions settings and can be narrowed by the workflow's `permissions` block. In this workflow, the explicit declaration is:
+
+```yaml
+permissions:
+  contents: read
+```
+
+This means the token is granted read access to repository contents for this workflow. It is not granted repository-content write access, issue/PR write access, package publishing access, or deployment permissions by this declaration. The workflow does not request `id-token: write`, so it does not request GitHub OIDC identity-token permission either.
+
+If a future workflow needs another permission, add only the specific permission required and explain why. Do not change this to broad `write-all` or add permissions just to make a failing step work.
+
+### Where the token is used in this workflow
+
+The checkout action needs to download the repository source. `actions/checkout` uses the workflow's GitHub token by default for that operation. We set:
+
+```yaml
+with:
+  persist-credentials: false
+```
+
+This does **not** stop checkout from using the token to fetch the source. It tells checkout not to leave the token configured as a Git credential in the local Git configuration for later commands. Our quality-check job does not need to push commits or make authenticated Git operations, so retaining that credential would be unnecessary.
+
+The remaining steps install dependencies and run lint, type checking, tests, and builds. They do not need repository write permissions. The token is not passed as a custom environment variable to our project scripts.
+
+### What this protects against — and what it does not
+
+The read-only token limits what a compromised step can do to the GitHub repository through that token. For example, it should not be able to push a commit, change repository files, or publish a release using this token's permissions.
+
+It does **not** make the runner a sealed environment:
+
+- Code executed during CI can still read files available to the job, including checked-out source and installed dependencies.
+- Malicious code can still attempt outbound network connections and send data it can access.
+- A compromised action may access the GitHub token if it is available to that action through the Actions context.
+- Read-only access can still expose private repository contents to a malicious step.
+- Dependency install lifecycle scripts and test/build commands execute code on the runner.
+
+That is why this workflow also avoids adding application secrets, deployment credentials, and publishing credentials. Keep those out of ordinary pull-request quality checks. If a future deployment workflow is added, isolate it into a separate workflow/job with narrowly scoped permissions, protected environments, and approvals.
+
+### How to verify the setting
+
+1. Open the Roviq repository on GitHub.
+2. Go to **Settings → Actions → General**.
+3. Find **Workflow permissions**.
+4. Choose **Read repository contents permission** as the default, if that option is available.
+5. Save the setting.
+6. Also inspect the workflow file at `.github/workflows/ci.yml` and confirm it still contains `permissions: contents: read`.
+
+The repository setting is the default for workflows. The explicit workflow-level permission is the configuration we added to this CI workflow. Both should remain restrictive.
+
 ## Repository settings to verify
 
 Some controls live in GitHub repository settings and cannot be established by files in this repository. A repository administrator should verify the following under **Settings**:
 
 ### Actions → General
 
-- Set the default workflow token permission to ** read repository contents**.
+- Set the repository's default workflow token permission to **Read repository contents** (or the most restrictive available option). The workflow-level `permissions` block below explicitly limits this CI job regardless of a broader default.
 - Keep GitHub Actions creation/approval of pull requests disabled unless a reviewed workflow genuinely needs it.
 - Restrict allowed actions to trusted sources where practical.
 - Enable **Require actions to be pinned to a full-length commit SHA**.
