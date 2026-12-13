@@ -8,15 +8,12 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "lint": "eslint src",
+    "lint": "eslint src test",
     "typecheck": "tsc --noEmit",
-    "test": "jest --runInBand"
+    "test": "tsc -p tsconfig.test.json && node --test dist/test/registry.test.js"
   },
   "devDependencies": {
-    "@types/jest": "^30.0.0",
     "@types/node": "^24.10.1",
-    "jest": "^30.2.0",
-    "ts-jest": "^29.4.6",
     "typescript": "~5.9.3"
   }
 }
