@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
-// Centralise document metadata and global styles at the App Router root.
-// Providers and shared application chrome can be introduced here when needed.
+// The root layout wraps every route in the App Router.
+// Keep document-wide metadata and global styles here rather than repeating them per page.
 export const metadata: Metadata = {
   title: 'Roviq — Resumes, refined.',
   description: 'Transparent, rule-based resume intelligence.',

@@ -1,3 +1,5 @@
+// App Router pages are Server Components by default.
+// This static M0 page needs no client-side state, effects, or browser event handlers.
 export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-6 py-20">
