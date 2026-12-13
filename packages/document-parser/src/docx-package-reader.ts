@@ -139,7 +139,7 @@ export class DocxPackageReader {
     }
 
     const declaredUncompressedBytes = declaredSizes.reduce(
-      (total, entry) => total + entry.size!,
+      (total, entry) => total + (entry.size ?? 0),
       0,
     );
 
