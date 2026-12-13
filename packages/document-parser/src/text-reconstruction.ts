@@ -248,7 +248,9 @@ export function reconstructPageText(
       : {}),
   }));
 
-  const uncertain = hasLikelyMultipleColumns(blocks, pageWidth);
+  const suspectedColumns = hasLikelyMultipleColumns(blocks, pageWidth);
+  const missingGeometry = blocks.some((block) => !block.bounds);
+  const uncertain = suspectedColumns || missingGeometry;
   const text = lines.map((line) => line.text).filter(Boolean).join('\n');
 
   return {
@@ -262,8 +264,9 @@ export function reconstructPageText(
       ? {
           warning: {
             code: 'READING_ORDER_UNCERTAIN' as const,
-            message:
-              'This page may contain multiple text columns. The reconstructed order is top-to-bottom and left-to-right; review it against the original page.',
+            message: suspectedColumns
+              ? 'This page may contain multiple text columns. The reconstructed order is top-to-bottom and left-to-right; review it against the original page.'
+              : 'Some text blocks have no usable coordinates. Their reconstructed position follows the observed source sequence; review this page against the original.',
             pageNumber,
           },
         }
