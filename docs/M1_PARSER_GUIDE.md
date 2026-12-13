@@ -100,6 +100,44 @@ pnpm check
 
 The tests cover selectable text, page dimensions, raw reading order, geometry, text-fragment joining, line reconstruction, source provenance, suspected columns, malformed files, unsupported signatures, file/page limits, and PDFs without selectable text. They do not prove extraction quality across every PDF producer or resume layout; that requires a broader, consent-safe fixture corpus.
 
+### 8.1 Running a local manual PDF test
+
+The automated package tests use small, committed fixtures. During development, you may also want to run the parser against a larger PDF locally, such as a resume template or a redacted sample.
+
+For the manual test used during M1.2.1 validation, the local files were:
+- Input PDF: `packages/document-parser/test/fixtures/real-resume.pdf`
+- Temporary TypeScript test: `packages/document-parser/test/manual-real-pdf.test.ts`
+
+These are local test inputs, not part of the committed automated fixture suite. Do not commit a real person's resume or personal information to the repository. Keep test documents redacted and locally stored.
+
+Run the two commands from the repository root:
+
+```powershell
+pnpm --filter @roviq/document-parser exec tsc -p tsconfig.test.json
+node packages/document-parser/dist/test/manual-real-pdf.test.js
+```
+
+**Command 1 — compile the test TypeScript**
+
+- `pnpm` runs a command in the monorepo.
+- `--filter @roviq/document-parser` selects the parser workspace package.
+- `exec` runs the following executable in that package's context.
+- `tsc` is the TypeScript compiler.
+- `-p tsconfig.test.json` tells TypeScript to use the test TypeScript configuration.
+
+This checks and compiles the TypeScript test files into JavaScript under the configured output directory (currently `dist/`). It does not execute the test.
+
+**Command 2 — execute the compiled test**
+
+- `node` starts the Node.js JavaScript runtime.
+- The path points to the JavaScript file emitted by the first command.
+
+Node executes the compiled manual test. The test reads the local PDF, invokes the PDF parser, and prints the raw extraction and reconstructed lines. If the TypeScript source changes, rerun command 1 before command 2; otherwise Node may execute stale JavaScript from the previous compilation.
+
+**Why are there two commands?** TypeScript source is not what this Node command executes. The compiler turns the test's `.ts` source into `.js`; Node then runs that generated JavaScript.
+
+The manual test is intentionally separate from `pnpm --filter @roviq/document-parser test`. The package test script runs the committed automated suite; it does not include this temporary manual test or a developer's personal PDF.
+
 ## 9. What is not implemented yet?
 
 - DOCX parsing (M1.3).
@@ -118,3 +156,4 @@ The tests cover selectable text, page dimensions, raw reading order, geometry, t
 6. Read `text-reconstruction.test.ts` and understand why multi-column layouts are flagged instead of guessed.
 7. Read `errors.ts` and understand why stable codes are safer than message matching.
 8. Run the package commands and inspect the generated, ignored `dist/` output.
+9. Run the local manual PDF workflow when investigating a real-world PDF edge case; keep personal documents out of Git.
