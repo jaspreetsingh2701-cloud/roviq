@@ -11,7 +11,10 @@ export type DocumentParserErrorCode =
   | 'FILE_TOO_LARGE'
   | 'PAGE_LIMIT_EXCEEDED'
   | 'NO_EXTRACTABLE_TEXT'
-  | 'PARSER_FAILURE';
+  | 'PARSER_FAILURE'
+  | 'INVALID_DOCX_PACKAGE'
+  | 'INVALID_DOCX_XML'
+  | 'DOCX_RESOURCE_LIMIT_EXCEEDED';
 
 export class DocumentParserError extends Error {
   constructor(
