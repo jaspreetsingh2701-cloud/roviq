@@ -1,0 +1,13 @@
+{
+  // Reuse strict compiler defaults shared by every Roviq TypeScript package.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Parser code runs in Node.js; Node types cover Buffer and other server APIs.
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "types": ["jest", "node"]
+  },
+  // Include tests so the same typecheck validates both implementation and test code.
+  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "exclude": ["node_modules", "dist", "coverage"]
+}
