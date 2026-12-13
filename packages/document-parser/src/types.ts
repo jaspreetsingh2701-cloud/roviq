@@ -58,6 +58,31 @@ export interface ParserWarning {
   readonly pageNumber?: number;
 }
 
+
+export interface ReconstructedLine {
+  readonly id: string;
+  readonly pageNumber: number;
+  readonly readingOrder: number;
+  readonly text: string;
+  // Links the normalized line back to the untouched PDF.js text items.
+  readonly sourceBlockIds: readonly string[];
+  readonly bounds?: DocumentBoundingBox;
+}
+
+export interface ReconstructedPage {
+  readonly pageNumber: number;
+  readonly text: string;
+  readonly lines: readonly ReconstructedLine[];
+  // Heuristic means geometry was usable; uncertain means layout needs review.
+  readonly readingOrderConfidence: 'heuristic' | 'uncertain';
+}
+
+export interface TextReconstruction {
+  readonly strategy: string;
+  readonly text: string;
+  readonly pages: readonly ReconstructedPage[];
+}
+
 export interface ParsedDocument {
   readonly format: DocumentFormat;
   readonly fileName: string;
@@ -65,6 +90,8 @@ export interface ParsedDocument {
   readonly pageCount: number;
   readonly text: string;
   readonly pages: readonly ExtractedPage[];
+  // Optional so future format adapters can expose their own reconstruction strategy.
+  readonly reconstruction?: TextReconstruction;
   readonly parser: {
     readonly name: string;
     readonly version: string;
