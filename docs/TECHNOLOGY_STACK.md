@@ -14,7 +14,7 @@ V1 stack. Keep dependencies replaceable and infrastructure lean.
 | Authentication | Supabase Auth | Identity and sessions |
 | File storage | Supabase Storage (private buckets) | Original PDF/DOCX and exports |
 | PDF parsing | PDF.js | Text, coordinates, and page extraction |
-| DOCX parsing | JSZip + XML parser + Mammoth.js | DOCX structure and text |
+| DOCX parsing | JSZip + fast-xml-parser (M1.3.1); Mammoth.js planned for M1.3.3 | Bounded OOXML package intake and XML validation now; semantic conversion later |
 | PDF export | @react-pdf/renderer | PDF generation |
 | DOCX export | docx | Word generation |
 | Testing | Jest, RTL, Playwright, Node test runner | Unit, component, and E2E tests |
@@ -59,6 +59,8 @@ Current dependencies from the workspace manifests. Links open each package on np
 | [@prisma/client](https://www.npmjs.com/package/@prisma/client) / [prisma](https://www.npmjs.com/package/prisma) | Type-safe database access and schema/migration tooling. |
 | [zod](https://www.npmjs.com/package/zod) | Runtime validation and shared TypeScript schemas. |
 | [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) | Extract selectable text, page information, and text geometry from PDFs. |
+| [jszip](https://www.npmjs.com/package/jszip) | Read DOCX as an in-memory ZIP package; enforce archive and entry limits. |
+| [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser) | Validate and parse DOCX OOXML parts with bounded XML nesting and entity processing disabled. |
 | [class-validator](https://www.npmjs.com/package/class-validator) / [class-transformer](https://www.npmjs.com/package/class-transformer) | Validate and transform incoming API DTOs. |
 | [helmet](https://www.npmjs.com/package/helmet) | Apply security-related HTTP headers in the API. |
 | [rxjs](https://www.npmjs.com/package/rxjs) / [reflect-metadata](https://www.npmjs.com/package/reflect-metadata) | Reactive utilities and metadata support used by NestJS. |
@@ -68,6 +70,6 @@ Current dependencies from the workspace manifests. Links open each package on np
 | [jest](https://www.npmjs.com/package/jest) / [ts-jest](https://www.npmjs.com/package/ts-jest) | Run unit tests, including TypeScript tests. |
 | [jest-environment-jsdom](https://www.npmjs.com/package/jest-environment-jsdom) | Provide a browser-like environment for UI tests. |
 
-**Planned, not installed yet:** [mammoth](https://www.npmjs.com/package/mammoth), [jszip](https://www.npmjs.com/package/jszip), and [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser) are the proposed DOCX extraction libraries for M1.3. They will be listed as active dependencies once implementation begins.
+**Planned, not installed yet:** [mammoth](https://www.npmjs.com/package/mammoth) is planned for M1.3.3, where semantic HTML conversion will be reconciled with raw OOXML evidence. It is not yet a workspace dependency.
 
 Keep this inventory aligned with the workspace `package.json` files; proposed stack items are not necessarily installed dependencies.
