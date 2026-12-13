@@ -35,4 +35,4 @@ pnpm check
 
 ## Project Status
 
-M1 — Parsing in progress (M1.1 parser foundation merged). See the [development roadmap](docs/DEVELOPMENT_ROADMAP.md).
+M1 — Parsing in progress (M1.1 parser foundation and M1.2 PDF extraction/reconstruction merged; M1.3 DOCX extraction in progress). See the [development roadmap](docs/DEVELOPMENT_ROADMAP.md).
