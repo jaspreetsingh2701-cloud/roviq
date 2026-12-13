@@ -61,7 +61,7 @@ The adapter does not reorder text or infer headings, columns, skills, or resume 
 The parser:
 - Checks for a PDF signature before invoking PDF.js.
 - Enforces configurable byte and page limits (defaults: 20 MiB and 50 pages).
-- Disables PDF JavaScript evaluation with `isEvalSupported: false`.
+- Uses only PDF.js document/page/text extraction APIs; it does not load a PDF viewer scripting or action-execution layer.
 - Copies the input byte array so PDF.js cannot transfer ownership of the caller's buffer.
 - Does not accept a password from the user or attempt to bypass PDF encryption.
 - Maps encrypted, malformed, unsupported, oversized, and empty-text inputs to stable error codes.
