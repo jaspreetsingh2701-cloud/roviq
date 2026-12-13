@@ -1,5 +1,9 @@
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { DocumentParserError } from './errors.js';
+import {
+  reconstructPageText,
+  TEXT_RECONSTRUCTION_STRATEGY,
+} from './text-reconstruction.js';
 import type {
   DocumentBoundingBox,
   DocumentParser,
@@ -8,6 +12,7 @@ import type {
   ParsedDocument,
   ParserInput,
   ParserWarning,
+  ReconstructedPage,
 } from './types.js';
 
 // Keep this aligned with the exact pdfjs-dist version in package.json.
@@ -160,6 +165,7 @@ export class PdfDocumentParser implements DocumentParser {
       const pages: ExtractedPage[] = [];
       const warnings: ParserWarning[] = [];
       const documentText: string[] = [];
+      const reconstructedPages: ReconstructedPage[] = [];
 
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber);
@@ -202,6 +208,17 @@ export class PdfDocumentParser implements DocumentParser {
           pages.push(extractedPage);
           documentText.push(pageText);
 
+          // Keep raw PDF.js blocks untouched; reconstruction is a separate, traceable view.
+          const reconstruction = reconstructPageText(
+            pageNumber,
+            extractedPage.width,
+            blocks,
+          );
+          reconstructedPages.push(reconstruction.page);
+          if (reconstruction.warning) {
+            warnings.push(reconstruction.warning);
+          }
+
           if (pageText.length === 0) {
             warnings.push({
               code: 'PAGE_TEXT_MISSING',
@@ -238,6 +255,11 @@ export class PdfDocumentParser implements DocumentParser {
         pageCount: pdf.numPages,
         text,
         pages,
+        reconstruction: {
+          strategy: TEXT_RECONSTRUCTION_STRATEGY,
+          text: reconstructedPages.map((page) => page.text).join('\n\n'),
+          pages: reconstructedPages,
+        },
         parser: { name: this.name, version: this.version },
         warnings,
       };
