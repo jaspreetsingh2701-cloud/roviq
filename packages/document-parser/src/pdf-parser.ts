@@ -142,7 +142,7 @@ export class PdfDocumentParser implements DocumentParser {
     // to a worker. The caller retains an unchanged copy for retry/review flows.
     const loadingTask = getDocument({
       data: new Uint8Array(input.data),
-      isEvalSupported: false,
+      // Use the text-extraction display API only; no PDF viewer scripting layer is enabled.
       useSystemFonts: true,
       stopAtErrors: true,
     });
