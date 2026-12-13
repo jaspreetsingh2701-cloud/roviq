@@ -37,6 +37,9 @@ test('extracts selectable text, page metadata, reading order, and geometry', asy
   assert.ok(result.pages[0]?.blocks[0]?.bounds);
   assert.equal(result.parser.name, 'pdfjs-dist');
   assert.equal(result.parser.version, '6.5.438');
+  assert.equal(result.reconstruction?.strategy, 'geometry-lines-v1');
+  assert.match(result.reconstruction?.text ?? '', /Jaspreet Singh/);
+  assert.equal(result.reconstruction?.pages[0]?.lines[0]?.sourceBlockIds.length, 1);
 });
 
 test('rejects bytes without a PDF signature before invoking PDF.js', async () => {
