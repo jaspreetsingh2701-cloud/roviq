@@ -1,1 +1,18 @@
-{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM","DOM.Iterable"],"strict":true,"skipLibCheck":true,"noEmit":true,"esModuleInterop":true,"forceConsistentCasingInFileNames":true,"resolveJsonModule":true,"isolatedModules":true}}
+{
+  // Shared TypeScript compiler defaults keep projects consistent across the monorepo.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    // Enable strict type checking, including strict null and implicit-any checks.
+    "strict": true,
+    // Trust dependency declaration files instead of type-checking their internals.
+    "skipLibCheck": true,
+    // Typecheck without writing output; build configurations can override this.
+    "noEmit": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    // Required by tools that transpile files independently, such as SWC.
+    "isolatedModules": true
+  }
+}
