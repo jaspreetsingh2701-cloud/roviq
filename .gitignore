@@ -16,3 +16,6 @@ coverage
 # OS metadata and local logs.
 .DS_Store
 *.log
+
+# TypeScript incremental compilation cache
+*.tsbuildinfo

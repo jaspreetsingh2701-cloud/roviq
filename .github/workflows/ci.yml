@@ -32,7 +32,7 @@ jobs:
       # No pnpm lockfile is committed in this scaffold yet, so frozen install is not possible.
       # After committing pnpm-lock.yaml, change this to: pnpm install --frozen-lockfile
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       # Runs the root check script: lint, typecheck, tests, and production builds.
       - name: Run quality checks
