@@ -91,4 +91,6 @@ test('keeps blocks without coordinates in their observed order', () => {
     result.page.lines.map((line) => line.sourceBlockIds[0]),
     ['one', 'two'],
   );
+  assert.equal(result.page.readingOrderConfidence, 'uncertain');
+  assert.equal(result.warning?.code, 'READING_ORDER_UNCERTAIN');
 });
