@@ -3,8 +3,9 @@ lockfileVersion: '9.0'
 settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
-  ignoredOptionalDependencies:
-    - '@napi-rs/canvas'
+
+overrides:
+  pdfjs-dist@6.5.438>@napi-rs/canvas: '-'
 
 importers:
 
