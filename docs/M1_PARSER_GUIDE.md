@@ -20,17 +20,19 @@ Keeping it in `packages/document-parser` means:
 
 | File | Responsibility |
 |---|---|
-| `package.json` | Workspace metadata, PDF.js dependency, and package scripts. |
+| `package.json` | Workspace metadata, pinned PDF.js/JSZip/XML parser dependencies, and package scripts. |
 | `tsconfig.json` | Strict TypeScript settings and native Node ESM output. |
 | `src/types.ts` | Shared input, output, page, text-block, geometry, warning, and parser interfaces. |
 | `src/errors.ts` | Stable error codes and the `DocumentParserError` class. |
 | `src/registry.ts` | Registers one parser per format and routes parse requests. |
 | `src/pdf-parser.ts` | PDF.js adapter: validation, raw text extraction, metadata, geometry, warnings, and resource cleanup. |
+| `src/docx-package-reader.ts` | Bounded JSZip intake, DOCX required-part checks, uncompressed-size limits, and safe XML validation (M1.3.1). |
 | `src/text-reconstruction.ts` | Deterministic geometry-based line reconstruction with source-block provenance and uncertainty warnings. |
 | `src/index.ts` | Public package exports. |
 | `test/registry.test.ts` | Parser-registry contract tests. |
 | `test/pdf-parser.test.ts` | Raw PDF extraction and reconstructed-output integration tests. |
 | `test/text-reconstruction.test.ts` | Geometry, spacing, line grouping, source provenance, and uncertain-layout tests. |
+| `test/docx-package-reader.test.ts` | DOCX package validation, malformed ZIP/XML, and resource-limit tests. |
 | `test/fixtures/*.pdf.b64` | Small, reviewable text-encoded PDF fixtures. |
 
 ## 3. What PDF.js does
@@ -140,7 +142,7 @@ The manual test is intentionally separate from `pnpm --filter @roviq/document-pa
 
 ## 9. What is not implemented yet?
 
-- DOCX parsing (M1.3).
+- End-to-end DOCX parsing and registry integration (M1.3); the bounded package-reader foundation is being added in PR #17.
 - Resume normalization into the versioned schema (M1.4).
 - HTTP upload, private storage, ownership checks, and cleanup (M1.5).
 - Extraction review and correction UI (M1.6).
