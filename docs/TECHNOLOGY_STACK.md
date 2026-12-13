@@ -46,3 +46,28 @@ V1 stack. Keep dependencies replaceable and infrastructure lean.
 - Keep secrets out of source control; separate development and production configuration.
 - No LLMs, AI SDKs, or external AI APIs.
 - Check dependency maintenance, licensing, and security before adoption.
+
+## Key npm Packages
+
+Current dependencies from the workspace manifests. Links open each package on npm.
+
+| Package | What it does |
+|---|---|
+| [next](https://www.npmjs.com/package/next) | React framework for the web app, routing, and server rendering. |
+| [react](https://www.npmjs.com/package/react) / [react-dom](https://www.npmjs.com/package/react-dom) | Build and render the user interface. |
+| [@nestjs/core](https://www.npmjs.com/package/@nestjs/core) / [@nestjs/common](https://www.npmjs.com/package/@nestjs/common) | Backend application framework and core APIs. |
+| [@prisma/client](https://www.npmjs.com/package/@prisma/client) / [prisma](https://www.npmjs.com/package/prisma) | Type-safe database access and schema/migration tooling. |
+| [zod](https://www.npmjs.com/package/zod) | Runtime validation and shared TypeScript schemas. |
+| [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) | Extract selectable text, page information, and text geometry from PDFs. |
+| [class-validator](https://www.npmjs.com/package/class-validator) / [class-transformer](https://www.npmjs.com/package/class-transformer) | Validate and transform incoming API DTOs. |
+| [helmet](https://www.npmjs.com/package/helmet) | Apply security-related HTTP headers in the API. |
+| [rxjs](https://www.npmjs.com/package/rxjs) / [reflect-metadata](https://www.npmjs.com/package/reflect-metadata) | Reactive utilities and metadata support used by NestJS. |
+| [typescript](https://www.npmjs.com/package/typescript) | Static typing and compilation across the monorepo. |
+| [turbo](https://www.npmjs.com/package/turbo) / [pnpm](https://www.npmjs.com/package/pnpm) | Run workspace tasks and manage monorepo dependencies. |
+| [eslint](https://www.npmjs.com/package/eslint) / [prettier](https://www.npmjs.com/package/prettier) | Code quality checks and consistent formatting. |
+| [jest](https://www.npmjs.com/package/jest) / [ts-jest](https://www.npmjs.com/package/ts-jest) | Run unit tests, including TypeScript tests. |
+| [jest-environment-jsdom](https://www.npmjs.com/package/jest-environment-jsdom) | Provide a browser-like environment for UI tests. |
+
+**Planned, not installed yet:** [mammoth](https://www.npmjs.com/package/mammoth), [jszip](https://www.npmjs.com/package/jszip), and [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser) are the proposed DOCX extraction libraries for M1.3. They will be listed as active dependencies once implementation begins.
+
+Keep this inventory aligned with the workspace `package.json` files; proposed stack items are not necessarily installed dependencies.
