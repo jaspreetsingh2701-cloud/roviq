@@ -1,0 +1,123 @@
+# M1.3 — DOCX Parser Guide
+
+**Status:** In progress — architecture and implementation boundaries  
+**Package:** `@roviq/document-parser`  
+**Milestone:** M1 — Resume Parsing
+
+This guide records the DOCX extraction design before the parser implementation. It is a learning companion and an explicit contract for the upcoming code changes.
+
+## 1. Why DOCX needs a different extraction strategy
+
+A `.docx` file is an Open XML package: a ZIP archive containing XML parts and related resources. The main body is usually in `word/document.xml`; supporting parts describe styles, numbering, hyperlinks, headers, footers, and relationships.
+
+Unlike PDF, DOCX contains semantic structure such as paragraphs, styles, list numbering, and table rows/cells. We should use that structure instead of trying to infer all layout from visual coordinates.
+
+## 2. Chosen approach: semantic conversion plus source inspection
+
+Use a hybrid strategy:
+
+- **Mammoth** converts DOCX into clean semantic HTML. Its output is useful for interpreting heading styles, lists, paragraphs, and tables without reproducing Word's visual styling.
+- **ZIP/OOXML inspection** reads the original package parts and retains evidence that a simplified HTML conversion may omit, including paragraph/run boundaries, style identifiers, numbering references, table structure, and relationships.
+- **Roviq mapping** converts those inputs into the existing `ParsedDocument` and `ExtractedTextBlock` contract.
+
+Mammoth deliberately ignores much of the original visual styling and warns that complex documents may not convert perfectly. Therefore, its HTML must not become the only source of truth. Preserve raw OOXML evidence and conversion messages so unsupported or ambiguous constructs remain visible.
+
+The implementation should keep package-specific code behind `DocxDocumentParser`. Applications should continue to depend on the shared `DocumentParser` contract, not on Mammoth or OOXML library APIs.
+
+## 3. Expected package parts
+
+| OOXML part | Why inspect it |
+|---|---|
+| `word/document.xml` | Main body paragraphs, runs, tables, and their document order. |
+| `word/styles.xml` | Style IDs and semantic paragraph/run styles. |
+| `word/numbering.xml` | List and numbering definitions needed to identify list items. |
+| `word/_rels/document.xml.rels` | Relationship targets, including hyperlinks. |
+| `word/header*.xml` / `word/footer*.xml` | Repeated header/footer text; keep separate from body flow. |
+
+Not every DOCX contains every optional part. Missing optional parts should not automatically invalidate an otherwise readable document.
+
+## 4. Mapping into the shared parser contract
+
+DOCX has no reliable page geometry in this extraction layer. Do not invent page numbers, coordinates, or visual reading order.
+
+Proposed mapping:
+
+| DOCX structure | Roviq representation |
+|---|---|
+| Paragraph with a recognised heading style | `ExtractedTextBlock.kind = 'heading'` |
+| Ordinary paragraph | `paragraph` |
+| Numbered or bulleted paragraph | `list-item` |
+| Text inside a table cell | `table-cell` |
+| Header/footer content | `header` / `footer`, with source-part provenance |
+| Unsupported or unclassified content | `unknown` plus a warning where content was skipped |
+
+Each block should have a stable ID, monotonically increasing observed reading order, and provenance identifying its OOXML part and source element. The current shared type does not yet model source-part provenance; add the smallest backward-compatible optional metadata field when the implementation demonstrates the exact need.
+
+The parser's `text` is a readable body-oriented text projection. It must not silently flatten a table in a way that loses cell boundaries from the `blocks` collection.
+
+## 5. Reading order and reconstruction
+
+For the main document body, preserve XML element order. For a table, preserve row order and cell order, and retain the table-cell boundary in each block. Do not claim this is guaranteed visual reading order in every Word layout.
+
+Headers and footers are separate document parts and should not be interleaved into the body sequence. Their presence can be represented separately and reported as extracted content. Floating text boxes, drawing-layer content, embedded objects, and complex layout constructs may not be fully supported in the first implementation; report them as unsupported/uncertain rather than silently pretending they were read.
+
+## 6. Security and input validation
+
+A DOCX is an untrusted ZIP/XML input. The parser should:
+
+- Require a non-empty byte array and enforce a configurable input-size limit before unpacking.
+- Verify ZIP/package readability and require `[Content_Types].xml` plus `word/document.xml`.
+- Reject encrypted, malformed, or unsupported packages with stable `DocumentParserError` codes.
+- Bound the number of ZIP entries and the total uncompressed XML bytes to reduce ZIP-bomb/resource-exhaustion risk.
+- Avoid extracting files to disk; read required package entries in memory.
+- Disable or reject DTD/external entity processing; never resolve external relationships or fetch remote resources.
+- Bound XML nesting and parser work.
+- Never execute macros, embedded objects, external links, or document actions.
+- Keep raw document text and personal information out of logs and error messages.
+
+ZIP path sanitisation alone is not enough: the parser should read known package paths and enforce decompressed-size limits before parsing XML.
+
+## 7. V1 scope and explicit limitations
+
+In scope:
+- Standard `.docx` files with a readable main document part.
+- Paragraphs, heading styles, basic numbered/bulleted lists, tables, and basic hyperlinks.
+- Stable block IDs and observed document order.
+- Parser warnings and source provenance.
+- Local fixtures and deterministic tests.
+
+Out of scope:
+- Legacy `.doc`, macro-enabled `.docm`, password-protected/encrypted documents.
+- OCR or image-to-text extraction.
+- Full Word page-layout rendering or pixel-perfect layout reconstruction.
+- Guaranteed extraction of floating text boxes, SmartArt, charts, embedded objects, or every field type.
+- Executing or following external relationships.
+
+## 8. Planned implementation sequence
+
+1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors.
+2. **M1.3.2 — Structure extraction:** paragraphs, runs, tables, styles, numbering, and relationship metadata in source order.
+3. **M1.3.3 — Semantic mapping:** Mammoth conversion messages and HTML semantics mapped to Roviq block kinds, reconciled with raw OOXML evidence.
+4. **M1.3.4 — Fixtures and edge cases:** generated DOCX fixtures for headings, paragraphs, lists, tables, hyperlinks, headers/footers, malformed packages, and resource limits.
+5. **M1.3.5 — Registry integration:** register PDF and DOCX parsers together and verify format dispatch.
+
+The dependency versions and lockfile must be updated together using pnpm; CI must continue to use the frozen lockfile. Do not hand-edit dependency resolution data.
+
+## 9. Learning sequence
+
+1. Understand DOCX as a ZIP package, not a single text file.
+2. Inspect `[Content_Types].xml` and `word/document.xml`.
+3. Learn the difference between a paragraph (`w:p`), run (`w:r`), text node (`w:t`), and table (`w:tbl`).
+4. Trace styles through `w:pStyle` and `word/styles.xml`.
+5. Trace numbered and bulleted paragraphs through `word/numbering.xml`.
+6. Compare Mammoth's semantic HTML with the source OOXML.
+7. Follow each extracted block's provenance and reading-order index.
+8. Test malformed and resource-heavy packages as carefully as successful documents.
+
+## 10. Reference documentation
+
+- Mammoth README: https://github.com/mwilliamson/mammoth.js
+- JSZip `loadAsync`: https://stuk.github.io/jszip/documentation/api_jszip/load_async.html
+- fast-xml-parser: https://github.com/NaturalIntelligence/fast-xml-parser
+
+These references describe third-party library behavior; Roviq's own parser contract and security limits remain authoritative.

@@ -16,5 +16,6 @@
 - [Development Roadmap](DEVELOPMENT_ROADMAP.md)
 - [Testing Strategy](TESTING_STRATEGY.md)
 - [M0 Codebase Guide](M0_CODEBASE_GUIDE.md) — walkthrough of the scaffold, config files, CI, and engineering concepts.
-- [M1.1 Parser Foundation Guide](M1_PARSER_GUIDE.md) — parser contracts, registry, error model, tests, and the planned extraction boundaries.
+- [M1 Parser Foundation and PDF Guide](M1_PARSER_GUIDE.md) — parser contracts, PDF.js extraction, geometry reconstruction, tests, and local manual PDF validation.
+- [M1.3 DOCX Parser Guide](M1_DOCX_GUIDE.md) — DOCX/OOXML structure, hybrid extraction approach, mapping, security boundaries, and implementation plan.
 - [Security Baseline](SECURITY.md) — CI threat model, repository settings checklist, and workflow review guidance.
