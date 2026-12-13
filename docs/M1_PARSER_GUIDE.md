@@ -25,10 +25,12 @@ Keeping it in `packages/document-parser` means:
 | `src/types.ts` | Shared input, output, page, text-block, geometry, warning, and parser interfaces. |
 | `src/errors.ts` | Stable error codes and the `DocumentParserError` class. |
 | `src/registry.ts` | Registers one parser per format and routes parse requests. |
-| `src/pdf-parser.ts` | PDF.js adapter: validation, text extraction, metadata, geometry, warnings, and resource cleanup. |
+| `src/pdf-parser.ts` | PDF.js adapter: validation, raw text extraction, metadata, geometry, warnings, and resource cleanup. |
+| `src/text-reconstruction.ts` | Deterministic geometry-based line reconstruction with source-block provenance and uncertainty warnings. |
 | `src/index.ts` | Public package exports. |
 | `test/registry.test.ts` | Parser-registry contract tests. |
-| `test/pdf-parser.test.ts` | Real PDF extraction and failure-path tests. |
+| `test/pdf-parser.test.ts` | Raw PDF extraction and reconstructed-output integration tests. |
+| `test/text-reconstruction.test.ts` | Geometry, spacing, line grouping, source provenance, and uncertain-layout tests. |
 | `test/fixtures/*.pdf.b64` | Small, reviewable text-encoded PDF fixtures. |
 
 ## 3. What PDF.js does
@@ -54,7 +56,7 @@ The parser preserves:
 - Optional bounding boxes from text transforms.
 - Warnings for pages with no text or very low text density.
 
-The adapter does not reorder text or infer headings, columns, skills, or resume sections. Those are later analysis responsibilities. Geometry is evidence, not a guarantee that a multi-column document has a correct logical reading order.
+The adapter preserves the PDF.js text and block sequence unchanged as the raw evidence. It also exposes a separate, versioned reconstruction view. The reconstruction groups nearby text items into visual lines, orders lines top-to-bottom, and orders fragments within a line left-to-right. Every reconstructed line retains the IDs of its source blocks. This is a deterministic layout heuristic, not semantic understanding: it does not infer headings, skills, or resume sections. Pages that appear multi-column or contain blocks without usable coordinates receive a `READING_ORDER_UNCERTAIN` warning. The raw source sequence remains available for comparison.
 
 ## 5. Security and resource limits
 
@@ -71,9 +73,9 @@ The signature check is only an early format check. It is not a malware scanner o
 
 ## 6. Text extraction limitations
 
-PDF.js exposes text objects and their transforms, not a semantic resume model. This first adapter deliberately labels extracted items as `paragraph`; it does not guess heading or section types.
+PDF.js exposes text objects and their transforms, not a semantic resume model. The adapter deliberately labels raw extracted items as `paragraph`; it does not guess heading or section types. Reconstruction is limited to geometry-based visual lines and must not be mistaken for section recognition.
 
-Text order is the order reported by PDF.js. Some PDFs encode columns, tables, headers, footers, or visual reading order in ways that cannot be reconstructed perfectly. Roviq should expose uncertain extraction for user review rather than silently rearranging content.
+The raw text order is the order reported by PDF.js. The additional reconstructed view is a top-to-bottom/left-to-right heuristic. Some PDFs encode columns, tables, headers, footers, and visual reading order in ways that cannot be reconstructed perfectly. Roviq exposes uncertainty warnings and retains source-block references so later review can compare the two representations. It does not silently replace or discard raw extraction.
 
 Scanned/image-only PDFs have no selectable text. OCR remains out of scope for V1; these documents return `NO_EXTRACTABLE_TEXT`.
 
@@ -96,7 +98,7 @@ pnpm --filter @roviq/document-parser test
 pnpm check
 ```
 
-The tests cover selectable text, page dimensions, reading order, geometry, malformed files, unsupported signatures, file/page limits, and PDFs without selectable text. They do not prove extraction quality across every PDF producer or resume layout; that requires a broader, consent-safe fixture corpus.
+The tests cover selectable text, page dimensions, raw reading order, geometry, text-fragment joining, line reconstruction, source provenance, suspected columns, malformed files, unsupported signatures, file/page limits, and PDFs without selectable text. They do not prove extraction quality across every PDF producer or resume layout; that requires a broader, consent-safe fixture corpus.
 
 ## 9. What is not implemented yet?
 
@@ -111,6 +113,8 @@ The tests cover selectable text, page dimensions, reading order, geometry, malfo
 1. Read `types.ts` and distinguish source bytes from extracted evidence.
 2. Read `pdf-parser.ts` and trace the PDF.js lifecycle: document → page → text content → cleanup.
 3. Inspect a `TextItem`: its string, transform, dimensions, and line-ending hint.
-4. Read `errors.ts` and understand why stable codes are safer than message matching.
-5. Read `pdf-parser.test.ts` and connect each test to a parser guarantee.
-6. Run the package commands and inspect the generated, ignored `dist/` output.
+4. Read `text-reconstruction.ts` and trace how geometry groups raw items into lines.
+5. Follow `sourceBlockIds` from a reconstructed line back to the original evidence.
+6. Read `text-reconstruction.test.ts` and understand why multi-column layouts are flagged instead of guessed.
+7. Read `errors.ts` and understand why stable codes are safer than message matching.
+8. Run the package commands and inspect the generated, ignored `dist/` output.
