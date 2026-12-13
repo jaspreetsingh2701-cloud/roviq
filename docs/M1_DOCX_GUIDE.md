@@ -1,6 +1,6 @@
 # M1.3 — DOCX Parser Guide
 
-**Status:** In progress — architecture and implementation boundaries  
+**Status:** M1.3.1 implementation prepared in PR #17; pending CI and review  
 **Package:** `@roviq/document-parser`  
 **Milestone:** M1 — Resume Parsing
 
@@ -95,7 +95,7 @@ Out of scope:
 
 ## 8. Planned implementation sequence
 
-1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors.
+1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors. (Implementation in PR #17.)
 2. **M1.3.2 — Structure extraction:** paragraphs, runs, tables, styles, numbering, and relationship metadata in source order.
 3. **M1.3.3 — Semantic mapping:** Mammoth conversion messages and HTML semantics mapped to Roviq block kinds, reconciled with raw OOXML evidence.
 4. **M1.3.4 — Fixtures and edge cases:** generated DOCX fixtures for headings, paragraphs, lists, tables, hyperlinks, headers/footers, malformed packages, and resource limits.
