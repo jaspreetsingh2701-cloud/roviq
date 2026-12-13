@@ -1,45 +1,47 @@
 # Technology Stack
 
-Recommended stack for the first implementation. Keep dependencies replaceable and avoid unnecessary infrastructure.
+V1 stack. Keep dependencies replaceable and infrastructure lean.
 
 | Area | Technology | Purpose |
 |---|---|---|
-| Web app | Next.js + TypeScript | UI, routing, server-rendered pages |
-| UI | Tailwind CSS + shadcn/ui | Accessible, consistent interface |
-| Client state | Zustand | Builder and editor state |
-| Forms | React Hook Form + Zod | Form handling and validation |
-| API | NestJS + TypeScript | Modular backend |
-| Database | PostgreSQL + Prisma | Users, resumes, versions, reports |
-| Authentication | Supabase Auth | Sign-in and session management |
+| Web app | Next.js + TypeScript | UI and routing |
+| UI | Tailwind CSS + shadcn/ui | Accessible interface |
+| Client state | Zustand | Builder/editor state |
+| Forms | React Hook Form + Zod | Forms and validation |
+| API | NestJS + TypeScript | Backend modules and business logic |
+| Database | Supabase PostgreSQL + Prisma | Structured application data |
+| Authentication | Supabase Auth | Identity and sessions |
+| File storage | Supabase Storage (private buckets) | Original PDF/DOCX and exports |
 | PDF parsing | PDF.js | Text, coordinates, and page extraction |
-| DOCX parsing | JSZip + XML parser + Mammoth.js | DOCX structure and text extraction |
-| OCR (optional) | Tesseract.js | Text extraction from scanned documents |
-| PDF export | @react-pdf/renderer | Generate PDF resumes |
-| DOCX export | docx | Generate Word resumes |
-| Testing | Jest, RTL, Playwright | Unit, component, and end-to-end tests |
+| DOCX parsing | JSZip + XML parser + Mammoth.js | DOCX structure and text |
+| PDF export | @react-pdf/renderer | PDF generation |
+| DOCX export | docx | Word generation |
+| Testing | Jest, RTL, Playwright | Unit, component, and E2E tests |
+| Web hosting | Vercel | Next.js deployment |
+| API hosting | Render | NestJS deployment |
 
 ## Repository Structure
 
-```text
-apps/
-  web/
-  api/
-packages/
-  resume-schema/
-  document-parser/
-  ats-engine/
-  jd-engine/
-  content-engine/
-  scoring-engine/
-  resume-templates/
-  resume-export/
-  shared-utils/
-```
+    apps/
+      web/
+      api/
+    packages/
+      resume-schema/
+      document-parser/
+      ats-engine/
+      jd-engine/
+      content-engine/
+      scoring-engine/
+      resume-templates/
+      resume-export/
+      shared-utils/
 
 ## Guardrails
-
-- TypeScript across application and shared packages.
-- Keep parsing and evaluation logic independent from the UI.
-- Prefer deterministic libraries and locally executed processing.
-- Do not add LLMs, AI SDKs, or external AI APIs.
-- Confirm library maintenance, licensing, and security before adoption.
+- PDF and DOCX only in V1; OCR and scanned-document support are deferred.
+- Keep parsing and evaluation independent from UI and hosting providers.
+- PostgreSQL is the source of truth for structured data.
+- Store files in private object storage, not as database blobs.
+- Route file operations through an authorised backend/storage abstraction.
+- Keep secrets out of source control; separate development and production configuration.
+- No LLMs, AI SDKs, or external AI APIs.
+- Check dependency maintenance, licensing, and security before adoption.
