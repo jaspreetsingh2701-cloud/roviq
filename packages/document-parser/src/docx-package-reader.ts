@@ -54,7 +54,7 @@ function getDeclaredUncompressedSize(entry: JSZip.JSZipObject): number | undefin
 function assertSafeXml(xml: string, partName: string): void {
   // OOXML does not need document type declarations. Reject them rather than
   // allowing any parser configuration to interpret external entity declarations.
-  if (/<!\\s*(DOCTYPE|ENTITY)\\b/i.test(xml)) {
+  if (/<!\s*(DOCTYPE|ENTITY)\\b/i.test(xml)) {
     throw new DocumentParserError(
       'INVALID_DOCX_PACKAGE',
       `The DOCX package contains a prohibited XML declaration in ${partName}.`,
