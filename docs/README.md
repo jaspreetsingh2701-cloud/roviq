@@ -4,6 +4,7 @@
 - [Features](FEATURES.md)
 - [Strategy](STRATEGY.md)
 - [User Journey](JOURNEY.md)
+- [Screens and UX Flows](SCREENS.md) — V1 screen inventory, low-fidelity wireframes, navigation, and end-to-end user flows.
 - [Differentiators](DIFFERENTIATORS.md)
 
 ## Engineering
