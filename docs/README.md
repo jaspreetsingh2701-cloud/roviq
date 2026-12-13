@@ -16,3 +16,4 @@
 - [Development Roadmap](DEVELOPMENT_ROADMAP.md)
 - [Testing Strategy](TESTING_STRATEGY.md)
 - [M0 Codebase Guide](M0_CODEBASE_GUIDE.md) — walkthrough of the scaffold, config files, CI, and engineering concepts.
+- [M1.1 Parser Foundation Guide](M1_PARSER_GUIDE.md) — parser contracts, registry, error model, tests, and the planned extraction boundaries.
