@@ -9,6 +9,10 @@ const DEFAULT_MAX_XML_PART_BYTES = 10 * 1024 * 1024;
 
 const REQUIRED_PARTS = ['[Content_Types].xml', 'word/document.xml'] as const;
 
+interface JSZipInternalData {
+  readonly uncompressedSize?: number;
+}
+
 export interface DocxPackageReaderOptions {
   readonly maxArchiveBytes?: number;
   readonly maxEntries?: number;
@@ -31,10 +35,26 @@ function isXmlPart(name: string): boolean {
   return name.toLowerCase().endsWith('.xml') || name.toLowerCase().endsWith('.rels');
 }
 
+/**
+ * JSZip retains the ZIP central-directory uncompressed size on its internal
+ * entry descriptor. The package pins JSZip, and this guard deliberately fails
+ * closed if that metadata is absent or invalid rather than undercounting bytes.
+ */
+function getDeclaredUncompressedSize(entry: JSZip.JSZipObject): number | undefined {
+  const internalData = (entry as JSZip.JSZipObject & {
+    _data?: JSZipInternalData;
+  })._data;
+  const size = internalData?.uncompressedSize;
+
+  return typeof size === 'number' && Number.isSafeInteger(size) && size >= 0
+    ? size
+    : undefined;
+}
+
 function assertSafeXml(xml: string, partName: string): void {
   // OOXML does not need document type declarations. Reject them rather than
   // allowing any parser configuration to interpret external entity declarations.
-  if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(xml)) {
+  if (/<!\\s*(DOCTYPE|ENTITY)\\b/i.test(xml)) {
     throw new DocumentParserError(
       'INVALID_DOCX_PACKAGE',
       `The DOCX package contains a prohibited XML declaration in ${partName}.`,
@@ -103,18 +123,28 @@ export class DocxPackageReader {
       );
     }
 
-    // JSZip exposes the uncompressed size from the ZIP central directory on
-    // each file's internal data descriptor. Check it before reading entry bytes
-    // so highly compressed payloads are rejected before decompression.
-    const declaredUncompressedBytes = entries.reduce(
-      (total, entry) => total + (entry as JSZip.JSZipObject & {
-        _data?: { uncompressedSize?: number };
-      })._data?.uncompressedSize!,
+    // Check central-directory sizes before reading entry bytes so highly
+    // compressed payloads are rejected before decompression.
+    const declaredSizes = entries.map((entry) => ({
+      name: entry.name,
+      size: getDeclaredUncompressedSize(entry),
+    }));
+
+    const unknownSize = declaredSizes.find(({ size }) => size === undefined);
+    if (unknownSize) {
+      throw new DocumentParserError(
+        'INVALID_DOCX_PACKAGE',
+        `The DOCX package does not expose a verifiable size for ${unknownSize.name}.`,
+      );
+    }
+
+    const declaredUncompressedBytes = declaredSizes.reduce(
+      (total, entry) => total + entry.size!,
       0,
     );
 
     if (
-      !Number.isFinite(declaredUncompressedBytes) ||
+      !Number.isSafeInteger(declaredUncompressedBytes) ||
       declaredUncompressedBytes > this.maxUncompressedBytes
     ) {
       throw resourceLimit(
@@ -146,16 +176,13 @@ export class DocxPackageReader {
         continue;
       }
 
-      const declaredSize = (entry as JSZip.JSZipObject & {
-        _data?: { uncompressedSize?: number };
-      })._data?.uncompressedSize;
-
+      const declaredSize = getDeclaredUncompressedSize(entry);
       if (
-        typeof declaredSize !== 'number' ||
+        declaredSize === undefined ||
         declaredSize > this.maxXmlPartBytes
       ) {
         throw resourceLimit(
-          `The DOCX XML part ${entry.name} exceeds the configured per-part limit.`,
+          `The DOCX XML part ${entry.name} exceeds the configured per-part limit or has unverifiable size metadata.`,
         );
       }
 
