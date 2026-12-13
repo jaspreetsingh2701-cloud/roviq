@@ -1,10 +1,10 @@
 # M1.3 — DOCX Parser Guide
 
-**Status:** M1.3.1 implementation prepared in PR #17; pending CI and review  
+**Status:** M1.3.1 package reader implemented in PR #17; CI validation pending  
 **Package:** `@roviq/document-parser`  
 **Milestone:** M1 — Resume Parsing
 
-This guide records the DOCX extraction design before the parser implementation. It is a learning companion and an explicit contract for the upcoming code changes.
+This guide records the DOCX extraction design, implementation boundaries, and learning path. It is a companion to the parser code and an explicit contract for the remaining work.
 
 ## 1. Why DOCX needs a different extraction strategy
 
@@ -23,6 +23,16 @@ Use a hybrid strategy:
 Mammoth deliberately ignores much of the original visual styling and warns that complex documents may not convert perfectly. Therefore, its HTML must not become the only source of truth. Preserve raw OOXML evidence and conversion messages so unsupported or ambiguous constructs remain visible.
 
 The implementation should keep package-specific code behind `DocxDocumentParser`. Applications should continue to depend on the shared `DocumentParser` contract, not on Mammoth or OOXML library APIs.
+
+### Current dependency status
+
+| Package | Version | Status | Responsibility |
+|---|---:|---|---|
+| [jszip](https://www.npmjs.com/package/jszip) | 3.10.2 | Installed in M1.3.1 | Reads the DOCX ZIP package in memory. |
+| [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser) | 5.12.1 | Installed in M1.3.1 | Validates and parses OOXML parts with bounded nesting and entity processing disabled. |
+| [mammoth](https://www.npmjs.com/package/mammoth) | — | Planned for M1.3.3 | Converts DOCX content into semantic HTML for reconciliation with raw OOXML. |
+
+The installed versions above are pinned in `packages/document-parser/package.json`. Mammoth is intentionally not installed yet because semantic conversion belongs to M1.3.3, not the package-reader milestone.
 
 ## 3. Expected package parts
 
@@ -95,7 +105,7 @@ Out of scope:
 
 ## 8. Planned implementation sequence
 
-1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors. (Implementation in PR #17.)
+1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors. (Implemented in PR #17; CI validation pending.)
 2. **M1.3.2 — Structure extraction:** paragraphs, runs, tables, styles, numbering, and relationship metadata in source order.
 3. **M1.3.3 — Semantic mapping:** Mammoth conversion messages and HTML semantics mapped to Roviq block kinds, reconciled with raw OOXML evidence.
 4. **M1.3.4 — Fixtures and edge cases:** generated DOCX fixtures for headings, paragraphs, lists, tables, hyperlinks, headers/footers, malformed packages, and resource limits.
