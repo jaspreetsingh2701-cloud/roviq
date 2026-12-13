@@ -17,7 +17,7 @@ V1 stack. Keep dependencies replaceable and infrastructure lean.
 | DOCX parsing | JSZip + XML parser + Mammoth.js | DOCX structure and text |
 | PDF export | @react-pdf/renderer | PDF generation |
 | DOCX export | docx | Word generation |
-| Testing | Jest, RTL, Playwright | Unit, component, and E2E tests |
+| Testing | Jest, RTL, Playwright, Node test runner | Unit, component, and E2E tests |
 | Web hosting | Vercel | Next.js deployment |
 | API hosting | Render | NestJS deployment |
 
@@ -28,7 +28,7 @@ V1 stack. Keep dependencies replaceable and infrastructure lean.
       api/                 # NestJS backend
     packages/
       resume-schema/       # Shared Zod schema and TypeScript types
-      document-parser/     # Add in M1
+      document-parser/     # Parser contracts, registry, and PDF/DOCX adapters (M1)
       ats-engine/          # Add in M2
       jd-engine/           # Add in M4
       content-engine/      # Add in M5
