@@ -14,8 +14,8 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 
 ## M1 Delivery Sequence
 
-1. **M1.1 — Parser foundation:** shared parser contracts, typed errors, format registry, and contract tests.
-2. **M1.2 — PDF extraction:** selectable text, page metadata, reading order, coordinates, and real PDF fixtures.
+1. **M1.1 — Parser foundation:** shared parser contracts, typed errors, format registry, and contract tests. **Complete.**
+2. **M1.2 — PDF extraction:** selectable text, page metadata, reading order, coordinates, and real PDF fixtures. **In review.**
 3. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures.
 4. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction.
 5. **M1.5 — Upload and storage:** secure file intake, private source storage, ownership checks, and cleanup.

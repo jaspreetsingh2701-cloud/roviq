@@ -1,7 +1,9 @@
 // Keep one public entry point so applications do not depend on internal file paths.
-export { DocumentParserError } from './errors';
-export type { DocumentParserErrorCode } from './errors';
-export { DocumentParserRegistry } from './registry';
+export { DocumentParserError } from './errors.js';
+export type { DocumentParserErrorCode } from './errors.js';
+export { PdfDocumentParser } from './pdf-parser.js';
+export type { PdfParserOptions } from './pdf-parser.js';
+export { DocumentParserRegistry } from './registry.js';
 export type {
   DocumentBoundingBox,
   DocumentFormat,
@@ -13,4 +15,4 @@ export type {
   ParserWarning,
   ParserWarningCode,
   TextBlockKind,
-} from './types';
+} from './types.js';

@@ -2,9 +2,10 @@
   // Reuse strict compiler defaults shared by every Roviq TypeScript package.
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // PDF.js ships as an ES module; NodeNext preserves native ESM imports for Node.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     // Parser code and its tests run in Node.js.
-    "module": "commonjs",
-    "moduleResolution": "node",
     "types": ["node"]
   },
   // Include tests so the regular typecheck validates implementation and tests.

@@ -3,3 +3,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Roviq extracts PDF text only; native canvas rendering is not used by this package.
+# Skipping PDF.js's optional canvas package avoids unnecessary native binaries.
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"

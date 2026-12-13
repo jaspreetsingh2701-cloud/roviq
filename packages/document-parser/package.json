@@ -2,6 +2,7 @@
   "name": "@roviq/document-parser",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -10,7 +11,10 @@
   "scripts": {
     "lint": "eslint src test",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test dist/test/registry.test.js"
+    "test": "tsc -p tsconfig.test.json && node --test dist/test/registry.test.js dist/test/pdf-parser.test.js"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
