@@ -1,0 +1,23 @@
+# Dependabot keeps application dependencies and GitHub Actions references reviewable.
+version: 2
+updates:
+  # The root pnpm workspace and its package manifests share the workspace lockfile.
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /apps/web
+      - /apps/api
+      - /packages/document-parser
+      - /packages/resume-schema
+    schedule:
+      interval: weekly
+      day: tuesday
+    open-pull-requests-limit: 5
+
+  # Track updates to pinned workflow actions separately from application packages.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+    open-pull-requests-limit: 5

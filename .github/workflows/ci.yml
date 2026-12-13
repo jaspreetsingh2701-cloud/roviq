@@ -1,39 +1,52 @@
-# GitHub Actions workflow: defines the automated checks run by GitHub.
+# GitHub Actions workflow: runs the repository's automated quality checks.
 name: CI
 
-# Validate pull requests and changes pushed to the main branch.
+# Validate pull requests targeting main and commits pushed directly to main.
 on:
   pull_request:
+    branches: [main]
   push:
     branches: [main]
 
-# Least privilege: this workflow only needs to read repository contents.
+# The checks only read repository contents; no write or deployment access is needed.
 permissions:
   contents: read
 
+# Cancel an older run when a newer commit arrives for the same PR or branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality:
-    # GitHub creates a clean hosted Linux machine for each run.
+    # Use a fresh GitHub-hosted runner instead of a persistent self-hosted machine.
     runs-on: ubuntu-latest
-    steps:
-      # Check out the exact commit that triggered this workflow.
-      - uses: actions/checkout@v4
+    timeout-minutes: 15
 
-      # Install the pnpm version pinned in the root package.json.
-      - uses: pnpm/action-setup@v4
+    steps:
+      # Pin to the verified v7.0.1 release commit, not a movable version tag.
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The workflow does not need authenticated Git operations after checkout.
+          persist-credentials: false
+
+      # Pin to the verified v6.1.1 release commit.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10.26.1
 
-      # Use the same Node major version recommended for local development.
-      - uses: actions/setup-node@v4
+      # Pin to the verified v7.2.0 release commit and use the project's Node 22 baseline.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      # No pnpm lockfile is committed in this scaffold yet, so frozen install is not possible.
-      # After committing pnpm-lock.yaml, change this to: pnpm install --frozen-lockfile
+      # The committed pnpm lockfile makes dependency resolution reproducible.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Runs the root check script: lint, typecheck, tests, and production builds.
+      # Runs lint, typecheck, tests, and production builds across the workspace.
       - name: Run quality checks
         run: pnpm check
