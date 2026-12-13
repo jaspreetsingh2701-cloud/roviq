@@ -6,7 +6,8 @@ Roviq is a resume intelligence platform for building, analysing, and improving r
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md).
+- [Documentation index](docs/README.md)
+- [M0 Codebase Guide](docs/M0_CODEBASE_GUIDE.md) — learn the monorepo, configuration, CI, Next.js, NestJS, testing, and shared schema.
 
 ## Requirements
 
