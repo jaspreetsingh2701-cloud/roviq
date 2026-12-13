@@ -1,0 +1,21 @@
+/* Load Tailwind CSS v4 utilities and theme defaults into the global stylesheet. */
+@import "tailwindcss";
+
+/* Set the page's default palette and typography before component styles apply. */
+:root {
+  color-scheme: light;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Include padding and borders in element dimensions for predictable layout sizing. */
+* {
+  box-sizing: border-box;
+}
+
+/* Remove the browser's default body margin and let the app fill the viewport. */
+body {
+  margin: 0;
+  min-height: 100vh;
+}

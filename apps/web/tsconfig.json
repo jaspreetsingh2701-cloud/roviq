@@ -1,0 +1,23 @@
+{
+  // Extend the repository-wide strict TypeScript defaults.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "noEmit": true,
+    "incremental": true,
+    // Next's TypeScript plugin adds framework-specific diagnostics.
+    "plugins": [{ "name": "next" }],
+    "module": "esnext",
+    // Bundler resolution matches how Next.js resolves package exports and aliases.
+    "moduleResolution": "bundler",
+    // Next.js performs the JSX transformation during its build.
+    "jsx": "preserve",
+    // Resolve @/components/... to apps/web/src/components/...
+    "paths": { "@/*": ["./src/*"] }
+  },
+  // Include generated route types and the application's TS/TSX source.
+  "include": ["next-env.d.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts", "**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules"]
+}

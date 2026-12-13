@@ -1,0 +1,28 @@
+{
+  // Inherit strict compiler defaults shared by all Roviq TypeScript projects.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Nest's Node.js build currently emits CommonJS modules.
+    "module": "commonjs",
+    "declaration": true,
+    // Keep source comments out of compiled JavaScript.
+    "removeComments": true,
+    // Nest uses decorator metadata to resolve injectable dependencies.
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2022",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": "./",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "strictBindCallApply": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "exclude": ["node_modules", "dist", "test"]
+}

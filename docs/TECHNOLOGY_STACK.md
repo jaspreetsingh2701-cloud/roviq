@@ -4,6 +4,7 @@ V1 stack. Keep dependencies replaceable and infrastructure lean.
 
 | Area | Technology | Purpose |
 |---|---|---|
+| Monorepo | pnpm workspaces + Turborepo | Dependency and task orchestration |
 | Web app | Next.js + TypeScript | UI and routing |
 | UI | Tailwind CSS + shadcn/ui | Accessible interface |
 | Client state | Zustand | Builder/editor state |
@@ -23,18 +24,18 @@ V1 stack. Keep dependencies replaceable and infrastructure lean.
 ## Repository Structure
 
     apps/
-      web/
-      api/
+      web/                 # Next.js frontend
+      api/                 # NestJS backend
     packages/
-      resume-schema/
-      document-parser/
-      ats-engine/
-      jd-engine/
-      content-engine/
-      scoring-engine/
-      resume-templates/
-      resume-export/
-      shared-utils/
+      resume-schema/       # Shared Zod schema and TypeScript types
+      document-parser/     # Add in M1
+      ats-engine/          # Add in M2
+      jd-engine/           # Add in M4
+      content-engine/      # Add in M5
+      scoring-engine/      # Add in M2
+      resume-templates/    # Add in M3
+      resume-export/       # Add in M3
+      shared-utils/        # Add when shared utilities emerge
 
 ## Guardrails
 - PDF and DOCX only in V1; OCR and scanned-document support are deferred.

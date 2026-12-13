@@ -1,0 +1,13 @@
+// Prisma generator describes the client library generated from this schema.
+generator client {
+  provider = "prisma-client-js"
+}
+
+// PostgreSQL is the planned source of truth for structured application data.
+datasource db {
+  provider = "postgresql"
+  // Runtime connection string; hosted deployments may use a pooled connection URL.
+  url = env("DATABASE_URL")
+  // Optional direct connection for migrations and administrative operations.
+  directUrl = env("DIRECT_URL")
+}

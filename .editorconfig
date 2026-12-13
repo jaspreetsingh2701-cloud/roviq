@@ -1,0 +1,10 @@
+# Tell editors this file defines repository-wide formatting defaults.
+root = true
+
+# Apply these defaults to every file unless a more specific section overrides them.
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 2

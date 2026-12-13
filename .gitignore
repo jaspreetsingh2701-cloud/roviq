@@ -1,0 +1,18 @@
+# Installed dependencies and pnpm's local package store.
+node_modules
+.pnpm-store
+
+# Build output and tool caches.
+.turbo
+.next
+dist
+coverage
+
+# Local environment files may contain secrets; keep the example template in Git.
+.env
+.env.*
+!.env.example
+
+# OS metadata and local logs.
+.DS_Store
+*.log

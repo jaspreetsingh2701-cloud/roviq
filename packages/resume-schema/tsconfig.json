@@ -1,0 +1,12 @@
+{
+  // Inherit shared strictness and interoperability defaults from the repository root.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Emit syntax compatible with modern Node.js and browser bundlers.
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "target": "ES2022"
+  },
+  // Only source TypeScript belongs to this package's compilation input.
+  "include": ["src/**/*.ts"]
+}

@@ -1,0 +1,10 @@
+{
+  // Reuse the API's normal compiler settings for the production build.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Override noEmit so TypeScript writes compiled JavaScript into dist.
+    "noEmit": false
+  },
+  // Exclude generated output and tests from the deployable API bundle.
+  "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+}
