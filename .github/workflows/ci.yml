@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
 
+# CI only needs to read source code; avoid granting write access to repository contents.
 permissions:
   contents: read
 

@@ -2,6 +2,8 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// PostgreSQL is the planned source of truth for application data.
+// Credentials are supplied through environment variables and are never committed.
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")

@@ -1,3 +1,5 @@
+# Keep deployable applications and shared internal packages in one workspace.
+# Each package owns its dependencies; pnpm links local workspace dependencies.
 packages:
   - "apps/*"
   - "packages/*"

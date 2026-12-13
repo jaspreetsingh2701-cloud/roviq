@@ -10,6 +10,7 @@ describe('HealthController', () => {
   });
 
   it('returns an API health status', () => {
+    // Assert the stable contract while allowing the timestamp to vary per request.
     expect(controller.getHealth()).toEqual(expect.objectContaining({ status: 'ok', service: 'roviq-api' }));
   });
 });

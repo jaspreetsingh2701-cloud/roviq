@@ -5,6 +5,7 @@ export default function HomePage() {
       <h1 className="text-5xl font-semibold tracking-tight text-slate-950">Roviq</h1>
       <p className="mt-3 text-xl text-slate-600">Resumes, refined.</p>
       <p className="mt-8 max-w-xl leading-7 text-slate-600">Build, analyse, and improve your resume with transparent, evidence-based checks. No AI dependency. No invented experience. Just clear, explainable feedback.</p>
+      {/* Keep the initial route intentionally small: M0 verifies the app shell, not product workflows. */}
       <p className="mt-10 text-sm text-slate-400">Engineering foundation · M0</p>
     </main>
   );
