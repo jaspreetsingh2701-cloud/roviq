@@ -12,6 +12,17 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 | **M5 — Improvement** | Content checks, reviewable repair mode, comparisons, re-analysis | Changes are reversible and impact is recalculated |
 | **M6 — Differentiators** | Regression suite, truth/evidence checks, privacy scanner, template testing | Quality gates run against supported fixtures |
 
+## M1 Delivery Sequence
+
+1. **M1.1 — Parser foundation:** shared parser contracts, typed errors, format registry, and contract tests.
+2. **M1.2 — PDF extraction:** selectable text, page metadata, reading order, coordinates, and real PDF fixtures.
+3. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures.
+4. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction.
+5. **M1.5 — Upload and storage:** secure file intake, private source storage, ownership checks, and cleanup.
+6. **M1.6 — Extraction review:** user correction, confirmation, and end-to-end upload-to-review tests.
+
+The sequence separates extraction from storage and UI so parser behaviour can be validated with local fixtures before external infrastructure is introduced.
+
 ## Delivery Rules
 - Ship small, reviewable pull requests.
 - Keep CI green before starting the next phase.
