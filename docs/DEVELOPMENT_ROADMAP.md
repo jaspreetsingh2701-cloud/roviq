@@ -15,13 +15,14 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 ## M1 Delivery Sequence
 
 1. **M1.1 — Parser foundation:** shared parser contracts, typed errors, format registry, and contract tests. **Complete.**
-2. **M1.2 — PDF extraction:** selectable text, page metadata, reading order, coordinates, and real PDF fixtures. **In review.**
-3. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures.
-4. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction.
-5. **M1.5 — Upload and storage:** secure file intake, private source storage, ownership checks, and cleanup.
-6. **M1.6 — Extraction review:** user correction, confirmation, and end-to-end upload-to-review tests.
+2. **M1.2 — PDF extraction:** selectable text, page metadata, raw reading order, coordinates, and PDF fixtures. **Complete.**
+3. **M1.2.1 — PDF text reconstruction:** geometry-based line grouping, source-block provenance, and uncertainty warnings. **In review.**
+4. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures.
+5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction.
+6. **M1.5 — Upload and storage:** secure file intake, private source storage, ownership checks, and cleanup.
+7. **M1.6 — Extraction review:** user correction, confirmation, and end-to-end upload-to-review tests.
 
-The sequence separates extraction from storage and UI so parser behaviour can be validated with local fixtures before external infrastructure is introduced.
+The sequence separates raw extraction, text reconstruction, normalization, storage, and UI so each transformation can be validated with local fixtures before external infrastructure is introduced.
 
 ## Delivery Rules
 - Ship small, reviewable pull requests.
