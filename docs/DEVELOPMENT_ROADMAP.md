@@ -18,7 +18,7 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 2. **M1.2 — PDF extraction:** selectable text, page metadata, raw reading order, coordinates, and PDF fixtures. **Complete.**
 3. **M1.2.1 — PDF text reconstruction:** geometry-based line grouping, source-block provenance, and uncertainty warnings. **Complete (PR #14 merged).**
 4. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures. **In progress.**
-   - **M1.3.1:** bounded DOCX package reader and safe XML validation. (Implementation in PR #17; pending CI.)
+   - **M1.3.1:** bounded DOCX package reader and safe XML validation. (Implemented in PR #17; CI validation rerun after fixes.)
    - **M1.3.2:** paragraph, run, table, style, numbering, and relationship extraction.
    - **M1.3.3:** semantic mapping with Mammoth, reconciled against source OOXML.
    - **M1.3.4:** fixtures, malformed-input tests, and resource-limit tests.
