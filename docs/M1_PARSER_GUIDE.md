@@ -1,10 +1,10 @@
-# M1.1 — Document Parser Foundation Guide
+# M1.1–M1.2 — Document Parser Guide
 
-**Status:** Parser contracts and registry scaffold  
+**Status:** Parser foundation and PDF text extraction  
 **Package:** `@roviq/document-parser`  
 **Milestone:** M1 — Resume Parsing
 
-This guide explains the parser boundary introduced in M1.1. It is a learning companion for the code; it does not claim that PDF or DOCX extraction is implemented yet.
+This guide explains the parser boundary and the first real format adapter. It is a learning companion to the implementation.
 
 ## 1. Why a separate parser package?
 
@@ -13,78 +13,79 @@ Document extraction is a domain capability, not a controller responsibility.
 Keeping it in `packages/document-parser` means:
 - PDF and DOCX implementations can be developed and tested independently.
 - NestJS coordinates the workflow without owning file-format logic.
-- The web app and API can share the same parser contracts.
+- Parser output can be shared by the API and future extraction-review UI.
 - A future parser library can be replaced without redesigning the API.
-
-The package currently contains contracts, typed errors, a registry, and contract tests. It does not contain a PDF.js or DOCX adapter yet.
 
 ## 2. Package map
 
 | File | Responsibility |
 |---|---|
-| `package.json` | Workspace package metadata and lint, typecheck, and test commands. |
-| `tsconfig.json` | Strict TypeScript settings for source and test code. |
-| `tsconfig.test.json` | Emits temporary JavaScript so Node's built-in test runner can execute TypeScript tests after compilation. |
+| `package.json` | Workspace metadata, PDF.js dependency, and package scripts. |
+| `tsconfig.json` | Strict TypeScript settings and native Node ESM output. |
 | `src/types.ts` | Shared input, output, page, text-block, geometry, warning, and parser interfaces. |
 | `src/errors.ts` | Stable error codes and the `DocumentParserError` class. |
-| `src/registry.ts` | Registers one parser per supported format and routes parse requests. |
-| `src/index.ts` | Public package exports; consumers import from one stable entry point. |
-| `test/registry.test.ts` | Contract tests for registration, delegation, and error cases. |
+| `src/registry.ts` | Registers one parser per format and routes parse requests. |
+| `src/pdf-parser.ts` | PDF.js adapter: validation, text extraction, metadata, geometry, warnings, and resource cleanup. |
+| `src/index.ts` | Public package exports. |
+| `test/registry.test.ts` | Parser-registry contract tests. |
+| `test/pdf-parser.test.ts` | Real PDF extraction and failure-path tests. |
+| `test/fixtures/*.pdf.b64` | Small, reviewable text-encoded PDF fixtures. |
 
-## 3. The parser boundary
+## 3. What PDF.js does
 
-The main contract is `DocumentParser`:
+PDF.js is Mozilla's PDF parsing and rendering library. Roviq uses its display API to read a PDF's page tree and text content; it does not render pages to a canvas.
 
-- `format` declares which format the implementation handles.
-- `name` and `version` identify the implementation for reproducibility.
-- `parse(input)` accepts document bytes and returns a `ParsedDocument`.
+The adapter calls:
+1. `getDocument()` to open the PDF bytes.
+2. `getPage(pageNumber)` to inspect each page.
+3. `getTextContent()` to receive text items in the order exposed by PDF.js.
+4. `page.cleanup()` and `loadingTask.destroy()` to release resources.
 
-The input carries:
-- `data`: document bytes as a `Uint8Array`.
-- `fileName`: original filename for display and metadata.
-- `mimeType`: client-provided MIME metadata.
-
-**Security note:** filename and MIME type are not proof of file type. Future intake code must inspect file signatures, enforce size/page/archive limits, and reject unsupported or malformed files before parsing. Parsers must not trust a file merely because its extension says PDF or DOCX.
+The dependency is pinned to `pdfjs-dist@6.5.438`. PDF.js 6 requires Node.js 22.13 or newer, so the repository's minimum Node version is aligned with that requirement. The optional native canvas dependency is deliberately skipped because this adapter does not render pages.
 
 ## 4. Why preserve pages, blocks, and reading order?
 
-A single flattened text string is not enough for Roviq.
+A flattened string is not enough for Roviq's later ATS analysis.
 
-The future ATS engine needs to inspect:
-- Page boundaries and page count.
-- Text blocks and their source page.
-- Reading order as observed by the extraction library.
-- Optional bounding boxes for layout and column analysis.
-- Warnings when extraction is incomplete or ordering is uncertain.
+The parser preserves:
+- Page boundaries, dimensions, and page count.
+- Text blocks with source page and stable per-page identifiers.
+- The sequence returned by PDF.js as observed reading order.
+- Optional bounding boxes from text transforms.
+- Warnings for pages with no text or very low text density.
 
-The parser reports observations. It must not silently rearrange text to make a resume look better. Later analysis can evaluate extraction order and explain risks using this evidence.
+The adapter does not reorder text or infer headings, columns, skills, or resume sections. Those are later analysis responsibilities. Geometry is evidence, not a guarantee that a multi-column document has a correct logical reading order.
 
-## 5. Registry and format selection
+## 5. Security and resource limits
 
-`DocumentParserRegistry` receives the available parser implementations at application setup.
+The parser:
+- Checks for a PDF signature before invoking PDF.js.
+- Enforces configurable byte and page limits (defaults: 20 MiB and 50 pages).
+- Uses only PDF.js document/page/text extraction APIs; it does not load a PDF viewer scripting or action-execution layer.
+- Copies the input byte array so PDF.js cannot transfer ownership of the caller's buffer.
+- Does not accept a password from the user or attempt to bypass PDF encryption.
+- Maps encrypted, malformed, unsupported, oversized, and empty-text inputs to stable error codes.
+- Cleans up PDF.js page and loading-task resources in success and failure paths.
 
-- `has(format)` checks whether an adapter is registered.
-- `get(format)` returns the adapter or throws a typed error.
-- `parse(format, input)` delegates to the adapter and verifies that its result reports the same format.
+The signature check is only an early format check. It is not a malware scanner or a substitute for upload-layer validation. The future API intake must independently enforce file size, ownership, MIME/signature checks, rate limits, and storage policy.
 
-The registry accepts an explicit format. It does not infer trust from file extensions or MIME values. A future upload-validation layer will inspect bytes and choose the parser only after validating the document.
+## 6. Text extraction limitations
 
-Only one parser per format is allowed in this initial registry. Duplicate registration is a wiring error, not a reason to silently pick one implementation.
+PDF.js exposes text objects and their transforms, not a semantic resume model. This first adapter deliberately labels extracted items as `paragraph`; it does not guess heading or section types.
 
-## 6. Error model
+Text order is the order reported by PDF.js. Some PDFs encode columns, tables, headers, footers, or visual reading order in ways that cannot be reconstructed perfectly. Roviq should expose uncertain extraction for user review rather than silently rearranging content.
 
-`DocumentParserError` exposes a stable `code` separate from its human-readable message.
+Scanned/image-only PDFs have no selectable text. OCR remains out of scope for V1; these documents return `NO_EXTRACTABLE_TEXT`.
 
-This allows the API to map known failures to safe client responses without parsing message strings. The current codes establish the vocabulary for missing adapters, duplicate registration, invalid/unsupported files, encrypted documents, limits, empty text, and parser failures.
+## 7. Error model
+
+`DocumentParserError` exposes a stable `code` separately from its message. The API can map codes to safe HTTP responses without parsing message strings.
 
 Do not return stack traces, raw parser internals, or document contents to users. Log only safe diagnostic metadata; never log resume text or personal information.
 
-## 7. Tests
+## 8. Tests and commands
 
-The package uses Node's built-in `node:test` runner:
-- No browser environment is required.
-- No extra test framework is needed for these domain contracts.
-- TypeScript tests are compiled into the ignored `dist/` directory before execution.
+The package uses Node's built-in `node:test` runner. PDF fixtures are stored as base64 text so reviewers can inspect their source and Git can diff them.
 
 Run:
 
@@ -95,32 +96,21 @@ pnpm --filter @roviq/document-parser test
 pnpm check
 ```
 
-The current tests use a fake parser. They verify the registry contract, not real PDF/DOCX extraction. Real-document fixtures and adapter tests belong in the PDF and DOCX implementation PRs.
+The tests cover selectable text, page dimensions, reading order, geometry, malformed files, unsupported signatures, file/page limits, and PDFs without selectable text. They do not prove extraction quality across every PDF producer or resume layout; that requires a broader, consent-safe fixture corpus.
 
-## 8. What is deliberately not implemented?
+## 9. What is not implemented yet?
 
-M1.1 does not:
-- Parse PDF or DOCX bytes.
-- Accept uploads through an HTTP endpoint.
-- Store files in Supabase or another object store.
-- Perform OCR or support scanned/image-only PDFs.
-- Convert extracted text into the normalized resume schema.
-- Guess sections, skills, employment history, or other resume facts.
-
-These are separate steps so each boundary can be tested and explained.
-
-## 9. Next implementation steps
-
-1. **PDF adapter:** use PDF.js to extract selectable text, page metadata, text items, and coordinates.
-2. **DOCX adapter:** inspect the OOXML package and preserve paragraphs, tables, and reading order.
-3. **Normalization:** map parser output into the versioned resume schema with provenance and warnings.
-4. **API integration:** add validated file intake and orchestration in NestJS.
-5. **Storage and review:** add private source storage and the extraction correction experience.
+- DOCX parsing (M1.3).
+- Resume normalization into the versioned schema (M1.4).
+- HTTP upload, private storage, ownership checks, and cleanup (M1.5).
+- Extraction review and correction UI (M1.6).
+- OCR, scanned-document support, or AI/LLM processing.
 
 ## 10. Learning sequence
 
-1. Read `types.ts` and identify the difference between input, raw extraction output, and warnings.
-2. Read `errors.ts` and understand why stable codes are safer than message matching.
-3. Trace `DocumentParserRegistry.parse()` in `registry.ts`.
-4. Read `registry.test.ts` and connect each test to a contract guarantee.
-5. Run the package commands, then inspect the generated `dist/` folder (it is build output and must not be committed).
+1. Read `types.ts` and distinguish source bytes from extracted evidence.
+2. Read `pdf-parser.ts` and trace the PDF.js lifecycle: document → page → text content → cleanup.
+3. Inspect a `TextItem`: its string, transform, dimensions, and line-ending hint.
+4. Read `errors.ts` and understand why stable codes are safer than message matching.
+5. Read `pdf-parser.test.ts` and connect each test to a parser guarantee.
+6. Run the package commands and inspect the generated, ignored `dist/` output.

@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { DocumentParserError, DocumentParserRegistry } from '../src';
-import type { DocumentParser, ParsedDocument, ParserInput } from '../src';
+import { DocumentParserError, DocumentParserRegistry } from '../src/index.js';
+import type { DocumentParser, ParsedDocument, ParserInput } from '../src/index.js';
 
 const input: ParserInput = {
   fileName: 'sample-resume.pdf',

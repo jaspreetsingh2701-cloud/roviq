@@ -3,3 +3,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# PDF text extraction does not render pages, so do not install PDF.js's optional canvas package.
+overrides:
+  "pdfjs-dist@6.5.438>@napi-rs/canvas": "-"

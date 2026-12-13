@@ -1,5 +1,5 @@
-import { DocumentParserError } from './errors';
-import type { DocumentFormat, DocumentParser, ParsedDocument, ParserInput } from './types';
+import { DocumentParserError } from './errors.js';
+import type { DocumentFormat, DocumentParser, ParsedDocument, ParserInput } from './types.js';
 
 // The registry keeps format selection separate from parser implementations.
 // It is deliberately configured by the application rather than using globals.
