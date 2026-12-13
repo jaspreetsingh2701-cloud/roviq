@@ -4,7 +4,7 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 
 | Phase | Scope | Exit Criteria |
 |---|---|---|
-| **M0 — Foundation** | Repo setup, shared types, Supabase environments, auth/API skeleton, lint/tests/CI, secure file validation | Clean baseline and working pipelines |
+| **M0 — Foundation** | pnpm/Turborepo monorepo, Next.js web, NestJS API, shared resume schema, environment templates, lint/tests/CI, baseline security | Clean install, web and API run locally, health endpoint and shared schema work, quality pipeline passes |
 | **M1 — Parsing** | PDF/DOCX upload, private storage, extraction, normalized schema, correction UI | Supported files parse accurately and can be corrected |
 | **M2 — ATS Analysis** | Strict layout checks, ATS X-Ray, findings, weighted compatibility score, Points Impact simulation | Reproducible report with evidence and calibrated rules |
 | **M3 — Builder** | Master resume, variants, immutable versions, templates, preview, PDF/DOCX export | Version history and round-trip content checks pass |
