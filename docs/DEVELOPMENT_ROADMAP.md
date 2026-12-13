@@ -17,7 +17,12 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 1. **M1.1 — Parser foundation:** shared parser contracts, typed errors, format registry, and contract tests. **Complete.**
 2. **M1.2 — PDF extraction:** selectable text, page metadata, raw reading order, coordinates, and PDF fixtures. **Complete.**
 3. **M1.2.1 — PDF text reconstruction:** geometry-based line grouping, source-block provenance, and uncertainty warnings. **Complete (PR #14 merged).**
-4. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures. **Next.**
+4. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures. **In progress.**
+   - **M1.3.1:** bounded DOCX package reader and safe XML validation.
+   - **M1.3.2:** paragraph, run, table, style, numbering, and relationship extraction.
+   - **M1.3.3:** semantic mapping with Mammoth, reconciled against source OOXML.
+   - **M1.3.4:** fixtures, malformed-input tests, and resource-limit tests.
+   - **M1.3.5:** parser registry integration.
 5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction.
 6. **M1.5 — Upload and storage:** secure file intake, private source storage, ownership checks, and cleanup.
 7. **M1.6 — Extraction review:** user correction, confirmation, and end-to-end upload-to-review tests.
