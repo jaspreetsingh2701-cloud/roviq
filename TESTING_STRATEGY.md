@@ -1,43 +1,41 @@
 # Testing Strategy
 
-Roviq's trust depends on measurable extraction and evaluation quality. Build a controlled test corpus before treating scores as reliable.
+Roviq's trust depends on measurable extraction and evaluation quality. Build a controlled corpus before treating scores as reliable.
 
 ## Resume Test Corpus
-
-Create **100–200 synthetic resumes** with known ground-truth data.
+Create **100–200 synthetic resumes** with ground-truth data.
 
 Include:
-- Single-column and multi-column layouts.
-- Tables, text boxes, headers, and footers.
-- Icons, images, logos, and scanned pages.
-- Different fonts, bullets, symbols, and page counts.
-- Varied section orders, date formats, and long text.
+- Selectable-text PDF and DOCX.
+- Single- and multi-column layouts, tables, text boxes, headers, and footers.
+- Fonts, bullets, symbols, page counts, and varied section orders.
+- Malformed, encrypted, oversized, and image-only/scanned PDFs as rejection fixtures.
 
-Do not use real candidate documents without explicit permission and appropriate privacy controls.
+Do not use real candidate documents without explicit permission and privacy controls.
 
 ## What to Measure
-
 | Area | Measurement |
 |---|---|
 | Field extraction | Precision, recall, and field-level accuracy |
 | Reading order | Correct sequence of sections and content blocks |
-| Layout risk | Precision and recall of detected risk patterns |
+| ATS risk | Precision/recall and severity calibration |
 | JD matching | Precision/recall for required and preferred criteria |
 | Content rules | False-positive rate and reviewer usefulness |
-| Export | Content preservation and layout regression rate |
+| Scoring | Determinism, rule attribution, weight calibration, and no double-counting |
+| Points Impact | Predicted versus actual score change after applying a fix |
+| Export | Content preservation and layout regression |
 
 ## Test Levels
-
-- **Unit:** Individual parser utilities, rules, scoring, and normalization.
-- **Integration:** PDF/DOCX parsing through the complete evaluation pipeline.
+- **Unit:** Parser utilities, dictionary normalization, matching rules, scoring, and impact simulation.
+- **Integration:** PDF/DOCX parsing through the evaluation pipeline and storage lifecycle.
 - **Golden fixtures:** Compare parser output against expected structured JSON.
-- **Regression:** Re-run the corpus after parser, rule, or template changes.
-- **End-to-end:** Upload, correct, analyse, repair, compare, and export.
+- **Regression:** Re-run corpus after parser, dictionary, scoring, or template changes.
+- **End-to-end:** Authentication, upload, correction, analysis, repair, version comparison, deletion, and export.
 
 ## Quality Gates
-
-- Same input and rule-set version must produce the same result.
-- Every warning must be traceable to a rule and evidence.
+- Same input and ruleset/dictionary version must produce the same result.
+- Every finding and score change must be traceable to rules and evidence.
 - Track false positives as carefully as missed issues.
-- Compare independent extraction tools where useful; no single parser represents every ATS.
-- Publish supported test coverage and known limitations. Never turn internal test results into a universal ATS guarantee.
+- Test that related skills never count as equivalent aliases.
+- Test deletion of source documents separately from full resume deletion.
+- No single parser represents every ATS; publish supported coverage and limitations.
