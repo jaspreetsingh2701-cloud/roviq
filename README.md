@@ -2,31 +2,16 @@
 
 **Resumes, refined.**
 
-Roviq is a resume intelligence platform for building, analysing, and improving ATS-friendly resumes.
+Roviq is a resume intelligence platform for building, analysing, and improving resumes through transparent, rule-based checks — with no AI dependency.
 
-## Product Principles
+## Documentation
 
-- No LLMs, AI models, or external AI APIs.
-- Deterministic, explainable parsing and evaluation.
-- Separate ATS compatibility, job match, and content quality scores.
-- Recommendations must be evidence-based and must not invent candidate experience.
-- No promise of universal ATS compatibility or guaranteed interviews.
+Start with the [documentation index](docs/README.md).
 
-## Product Documents
+## Project Status
 
-| Document | Purpose |
-|---|---|
-| [FEATURES](FEATURES.md) | Product capabilities |
-| [STRATEGY](STRATEGY.md) | Positioning and product principles |
-| [JOURNEY](JOURNEY.md) | User flows |
-| [DIFFERENTIATORS](DIFFERENTIATORS.md) | Product differentiators |
-| [TECHNOLOGY_STACK](TECHNOLOGY_STACK.md) | Recommended technologies |
-| [ARCHITECTURE](ARCHITECTURE.md) | System modules and data flow |
-| [SCHEMA](SCHEMA.md) | Core data model |
-| [EVALUATION_ENGINES](EVALUATION_ENGINES.md) | Parsing, analysis, matching, and scoring |
-| [TECHNICAL_CHECKS](TECHNICAL_CHECKS.md) | Engineering quality checklist |
-| [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) | Delivery phases and exit criteria |
+V1 product decisions are documented. Engineering foundation (M0) is next.
 
-## Status
+## Development
 
-Product and technical planning documents. Implementation decisions may evolve as prototypes and test results provide evidence.
+The repository is currently in the documentation/specification stage. Application setup and runnable commands will be added with the M0 project scaffold.
