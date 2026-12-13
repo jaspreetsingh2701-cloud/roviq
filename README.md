@@ -35,4 +35,4 @@ pnpm check
 
 ## Project Status
 
-M0 — Engineering Foundation. See the [development roadmap](docs/DEVELOPMENT_ROADMAP.md).
+M1 — Parsing in progress (M1.1 parser foundation merged). See the [development roadmap](docs/DEVELOPMENT_ROADMAP.md).
