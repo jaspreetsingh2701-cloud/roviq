@@ -335,3 +335,20 @@ h1 em,h2 em { font-family:var(--font-display); font-weight:600; }
 .export-error { color:#a33e32; font-size:12px; }
 @media(max-width:900px) { .export-layout { grid-template-columns:1fr; } .resume-live-page { min-height:700px; } }
 @media(max-width:700px) { .roviq-content-area { padding:24px 15px 34px; } .workspace-progress { gap:4px; } .workspace-progress-step { gap:4px; } .workspace-progress-step small { font-size:10px; } .export-workspace { padding:18px; } .export-heading { display:block; } .export-ats-tag { display:inline-block; margin-top:12px; } .resume-live-page { min-height:620px; padding:28px 24px; } }
+
+
+/* Navigation is product-level; workflow progress lives only in the builder content. */
+.roviq-nav-item { text-decoration:none; }
+.roviq-nav-item.is-unavailable { justify-content:flex-start; opacity:.62; cursor:default; }
+.roviq-nav-item.is-unavailable:hover { background:transparent; color:#d6e1d4; }
+.roviq-nav-soon { margin-left:auto; padding:3px 6px; border:1px solid rgba(255,255,255,.14); border-radius:5px; color:#b8c8b6; font-size:8px; font-weight:650; letter-spacing:.04em; text-transform:uppercase; }
+.roviq-step-context { margin-left:14px; color:#87948a; font-size:10px; font-weight:600; }
+.workspace-page-heading { margin-bottom:30px; }
+.workspace-page-heading>p:not(.workspace-eyebrow) { margin-top:8px; }
+.workspace-progress { margin-top:22px; }
+.workspace-progress-step { min-width:0; }
+.workspace-progress-step small { white-space:nowrap; }
+.roviq-content-area { line-height:1.65; }
+.roviq-content-area h1,.roviq-content-area h2,.roviq-content-area h3 { text-wrap:balance; }
+.roviq-content-area p { text-wrap:pretty; }
+@media(max-width:700px) { .roviq-step-context { display:none; } }
