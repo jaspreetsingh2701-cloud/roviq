@@ -1,20 +1,32 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { resumeSchema } from '@roviq/resume-schema';
+import type { Resume } from '@roviq/resume-schema';
 import { analyzeResume } from '../src/index.js';
 
-function createResume(overrides: Record<string, unknown> = {}) {
-  return resumeSchema.parse({
+function createResume(overrides: Partial<Resume> = {}): Resume {
+  const base: Resume = {
     schemaVersion: '1.0',
     basics: {
       name: 'Alex Candidate',
       email: 'alex@example.com',
       phone: '+1 555 123 4567',
       location: 'New York, USA',
+      links: [],
     },
     summary:
       'Senior software engineer with experience building reliable web platforms and leading cross-functional delivery teams.',
-    skills: ['TypeScript', 'React', 'Node.js', 'PostgreSQL', 'AWS', 'Accessibility', 'Testing', 'CI/CD', 'GraphQL', 'Leadership'],
+    skills: [
+      'TypeScript',
+      'React',
+      'Node.js',
+      'PostgreSQL',
+      'AWS',
+      'Accessibility',
+      'Testing',
+      'CI/CD',
+      'GraphQL',
+      'Leadership',
+    ],
     experience: [
       {
         title: 'Senior Engineer',
@@ -26,10 +38,12 @@ function createResume(overrides: Record<string, unknown> = {}) {
       },
     ],
     education: [{ institution: 'Example University', degree: 'BSc Computer Science' }],
-    projects: [{ name: 'Developer Platform', description: 'Built an internal developer platform.' }],
     certifications: [{ name: 'Cloud Practitioner', issuer: 'Example' }],
-    ...overrides,
-  });
+    projects: [{ name: 'Developer Platform', description: 'Built an internal developer platform.' }],
+    customSections: [],
+  };
+
+  return { ...base, ...overrides };
 }
 
 test('returns a reproducible 100-point report for a complete resume', () => {
@@ -45,13 +59,23 @@ test('returns a reproducible 100-point report for a complete resume', () => {
 
 test('reports missing contact information with evidence and point impact', () => {
   const resume = createResume({
-    basics: { name: '', email: 'invalid', phone: '', location: '' },
+    basics: {
+      name: '',
+      email: 'invalid',
+      phone: '',
+      location: '',
+      links: [],
+    },
   });
   const report = analyzeResume(resume);
 
   assert.equal(report.score, 85);
   assert.ok(report.findings.some((finding) => finding.code === 'contact.name'));
-  assert.ok(report.findings.some((finding) => finding.code === 'contact.email' && finding.pointsImpact === 5));
+  assert.ok(
+    report.findings.some(
+      (finding) => finding.code === 'contact.email' && finding.pointsImpact === 5,
+    ),
+  );
 });
 
 test('does not award points for empty experience sections', () => {
@@ -63,9 +87,19 @@ test('does not award points for empty experience sections', () => {
 });
 
 test('reports missing measurable outcomes without inventing evidence', () => {
-  const report = analyzeResume(createResume({
-    experience: [{ title: 'Engineer', company: 'Example', startDate: '2020', description: 'Built web applications and maintained internal services for multiple teams.' }],
-  }));
+  const report = analyzeResume(
+    createResume({
+      experience: [
+        {
+          title: 'Engineer',
+          company: 'Example',
+          startDate: '2020',
+          description:
+            'Built web applications and maintained internal services for multiple teams.',
+        },
+      ],
+    }),
+  );
 
   const finding = report.findings.find((item) => item.code === 'experience.outcomes');
   assert.ok(finding);
@@ -108,8 +142,18 @@ test('exposes the limits of a content-only score', () => {
 });
 
 test('handles a minimal resume without throwing', () => {
-  const resume = resumeSchema.parse({ schemaVersion: '1.0', basics: {} });
-  const report = analyzeResume(resume);
+  const report = analyzeResume(
+    createResume({
+      basics: { name: '', email: '', phone: '', location: '', links: [] },
+      summary: '',
+      skills: [],
+      experience: [],
+      education: [],
+      certifications: [],
+      projects: [],
+      customSections: [],
+    }),
+  );
 
   assert.equal(report.score, 0);
   assert.equal(report.band, 'needs-work');
