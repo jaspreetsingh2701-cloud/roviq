@@ -49,6 +49,14 @@ interface SavedResume {
   } | null;
 }
 
+interface ResumeVersionItem {
+  id: string;
+  version: number;
+  title: string;
+  schemaVersion: number;
+  createdAt: string;
+}
+
 interface StoredFile {
   bucket: string;
   path: string;
@@ -106,6 +114,7 @@ export default function HomePage() {
   const [jobMatch, setJobMatch] = useState<JobMatchReport | null>(null);
   const [unassignedBlocks, setUnassignedBlocks] = useState<ParseResult['unassignedBlocks']>([]);
   const [savedResumes, setSavedResumes] = useState<SavedResume[]>([]);
+  const [resumeVersions, setResumeVersions] = useState<ResumeVersionItem[]>([]);
   const [activeResumeId, setActiveResumeId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -136,6 +145,11 @@ export default function HomePage() {
   const loadSavedResumes = useCallback(async (current: AuthSession) => {
     const items = await apiRequest<SavedResume[]>('/resumes', current);
     setSavedResumes(items);
+  }, []);
+
+  const loadResumeVersions = useCallback(async (current: AuthSession, resumeId: string) => {
+    const items = await apiRequest<ResumeVersionItem[]>(`/resumes/${resumeId}/versions`, current);
+    setResumeVersions(items);
   }, []);
 
   useEffect(() => {
@@ -222,6 +236,7 @@ export default function HomePage() {
       clearSession();
       setSession(null);
       setSavedResumes([]);
+      setResumeVersions([]);
       setResume(null);
       setActiveResumeId(null);
       setBusy(false);
@@ -352,6 +367,7 @@ export default function HomePage() {
       createdId = null;
       uploadedPath = null;
       setActiveResumeId(resumeId);
+      await loadResumeVersions(session, resumeId);
       setResume(edited);
       setBaselineResume(edited);
       setPointsImpact(null);
@@ -392,12 +408,45 @@ export default function HomePage() {
       setJobMatch(null); setPointsImpact(null);
       setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
       setActiveResumeId(saved.id);
+      await loadResumeVersions(session, saved.id);
       setFileName(saved.title);
       setFile(null);
       if (inputRef.current) inputRef.current.value = '';
       setNotice('Saved resume opened. Your changes will update this version.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not open this resume.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restoreResumeVersion(versionId: string) {
+    if (!session || !activeResumeId || busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const restored = await apiRequest<SavedResume>(
+        `/resumes/${activeResumeId}/versions/${versionId}/restore`,
+        session,
+        { method: 'POST' },
+      );
+      const parsed = resumeSchema.safeParse(restored.content?.resume);
+      if (!parsed.success) throw new Error('The selected version does not contain a supported resume draft.');
+      setResume(parsed.data);
+      setBaselineResume(parsed.data);
+      setPointsImpact(null);
+      setJobMatch(null);
+      setSectionDrafts(sectionDraftsFromResume(parsed.data));
+      setSourceFile(restored.content?.sourceFile ?? null);
+      setConfidence(restored.content?.confidence ?? {});
+      setWarnings(restored.content?.warnings ?? []);
+      setAtsXray(restored.content?.atsXray ?? null);
+      setUnassignedBlocks(restored.content?.unassignedBlocks ?? []);
+      await loadResumeVersions(session, activeResumeId);
+      setNotice('Earlier version restored as a new version. Your previous history is preserved.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not restore this version.');
     } finally {
       setBusy(false);
     }
@@ -414,6 +463,7 @@ export default function HomePage() {
       }
       await apiRequest<void>(`/resumes/${id}`, session, { method: 'DELETE' });
       if (activeResumeId === id) {
+        setResumeVersions([]);
         setResume(null);
         setActiveResumeId(null);
         setSourceFile(null);
@@ -655,6 +705,14 @@ export default function HomePage() {
               <button type="button" disabled={busy} onClick={() => deleteResume(item.id)} className="mt-2 text-xs text-rose-600 hover:text-rose-800">Delete</button>
             </li>)}</ul> : <p className="mt-3 text-sm leading-6 text-slate-500">No saved resumes yet. Upload a file to create your first draft.</p>}
           </div>
+          {activeResumeId && <div className="rounded-3xl border border-slate-200 bg-white p-5">
+            <h2 className="font-semibold">Version history</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Every save creates a snapshot. Restoring an older version adds a new version; it never deletes later history.</p>
+            {resumeVersions.length ? <ol className="mt-4 space-y-3">{resumeVersions.map((item) => <li key={item.id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0">
+              <div><p className="text-sm font-medium">Version {item.version}</p><p className="text-xs text-slate-400">{new Date(item.createdAt).toLocaleString()}</p></div>
+              <button type="button" disabled={busy || item.version === resumeVersions[0]?.version} onClick={() => restoreResumeVersion(item.id)} className="shrink-0 text-xs font-semibold text-indigo-600 hover:text-indigo-800 disabled:opacity-40">Restore</button>
+            </li>)}</ol> : <p className="mt-3 text-sm text-slate-500">No saved snapshots yet.</p>}
+          </div>}
           <div className="rounded-3xl border border-slate-200 bg-white p-5">
             <p className="text-sm font-semibold">Built on evidence</p>
             <p className="mt-2 text-sm leading-6 text-slate-500">Roviq keeps uncertain content visible and does not invent employers, dates, qualifications or achievements.</p>
