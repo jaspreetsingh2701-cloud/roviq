@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { resumeSchema, type Resume } from '@roviq/resume-schema';
 import type { AtsXrayReport } from '@roviq/document-parser';
-import { matchResumeToJobDescription, type JobMatchReport } from '@roviq/ats-engine';
+import { matchResumeToJobDescription, previewAtsPointsImpact, type AtsPointsImpact, type JobMatchReport } from '@roviq/ats-engine';
 import {
   apiRequest,
   clearSession,
@@ -90,6 +90,8 @@ export default function HomePage() {
   const [file, setFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState('');
   const [resume, setResume] = useState<Resume | null>(null);
+  const [baselineResume, setBaselineResume] = useState<Resume | null>(null);
+  const [pointsImpact, setPointsImpact] = useState<AtsPointsImpact | null>(null);
   const [sectionDrafts, setSectionDrafts] = useState<SectionDrafts>(EMPTY_DRAFTS);
   const [sourceFile, setSourceFile] = useState<StoredFile | null>(null);
   const [confidence, setConfidence] = useState<ParseResult['confidence']>({});
@@ -168,7 +170,7 @@ export default function HomePage() {
     setSourceFile(null);
     setWarnings([]);
     setAtsXray(null);
-    setJobMatch(null);
+    setJobMatch(null); setPointsImpact(null);
     setUnassignedBlocks([]);
   }
 
@@ -234,11 +236,13 @@ export default function HomePage() {
       if (!response.ok) throw new Error(payload.error ?? 'Resume parsing failed.');
       const validated = resumeSchema.parse(payload.resume);
       setResume(validated);
+      setBaselineResume(validated);
+      setPointsImpact(null);
       setSectionDrafts(sectionDraftsFromResume(validated));
       setConfidence(payload.confidence);
       setWarnings(payload.warnings);
       setAtsXray(payload.atsXray);
-      setJobMatch(null);
+      setJobMatch(null); setPointsImpact(null);
       setUnassignedBlocks(payload.unassignedBlocks);
       setSourceFile(null);
       setActiveResumeId(null);
@@ -251,7 +255,7 @@ export default function HomePage() {
   }
 
   function updateBasics(field: 'name' | 'email' | 'phone' | 'location', value: string) {
-    setJobMatch(null);
+    setJobMatch(null); setPointsImpact(null);
     setResume((current) => current ? {
       ...current,
       basics: { ...current.basics, [field]: value },
@@ -259,7 +263,7 @@ export default function HomePage() {
   }
 
   function updateLinks(value: string) {
-    setJobMatch(null);
+    setJobMatch(null); setPointsImpact(null);
     setResume((current) => current ? {
       ...current,
       basics: {
@@ -270,7 +274,7 @@ export default function HomePage() {
   }
 
   function updateSectionDraft(key: SectionKey, value: string) {
-    setJobMatch(null);
+    setJobMatch(null); setPointsImpact(null);
     setSectionDrafts((current) => ({ ...current, [key]: value }));
   }
 
@@ -371,12 +375,14 @@ export default function HomePage() {
       const parsed = resumeSchema.safeParse(saved.content?.resume);
       if (!parsed.success) throw new Error('This saved item does not contain a supported resume draft.');
       setResume(parsed.data);
+      setBaselineResume(parsed.data);
+      setPointsImpact(null);
       setSectionDrafts(sectionDraftsFromResume(parsed.data));
       setSourceFile(saved.content?.sourceFile ?? null);
       setConfidence(saved.content?.confidence ?? {});
       setWarnings(saved.content?.warnings ?? []);
       setAtsXray(saved.content?.atsXray ?? null);
-      setJobMatch(null);
+      setJobMatch(null); setPointsImpact(null);
       setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
       setActiveResumeId(saved.id);
       setFileName(saved.title);
@@ -515,6 +521,34 @@ export default function HomePage() {
           </section>}
 
 
+          {hasDraft && resume && baselineResume && <section className="mt-8 rounded-3xl border border-indigo-100 bg-white p-6" aria-label="ATS points impact preview">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Edit simulation · M2.4</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">Points Impact</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Compare your current draft with the version you opened or extracted. This preview does not save or automatically change your resume.</p>
+            </div>
+            <button type="button" onClick={() => {
+              try {
+                setPointsImpact(previewAtsPointsImpact(baselineResume, getEditedResume()));
+                setError('');
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : 'Could not preview this edit.');
+              }
+            }} className="mt-5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Preview points impact</button>
+            {pointsImpact && <div className="mt-6 border-t border-slate-100 pt-5">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Starting score</p><p className="mt-1 text-3xl font-semibold">{pointsImpact.beforeScore}<span className="text-base text-slate-400">/100</span></p></div>
+                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Draft score</p><p className="mt-1 text-3xl font-semibold">{pointsImpact.afterScore}<span className="text-base text-slate-400">/100</span></p></div>
+                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Score change</p><p className={"mt-1 text-3xl font-semibold " + (pointsImpact.delta > 0 ? 'text-emerald-700' : pointsImpact.delta < 0 ? 'text-rose-700' : 'text-slate-700')}>{pointsImpact.delta > 0 ? '+' : ''}{pointsImpact.delta}</p></div>
+              </div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div><h3 className="text-sm font-semibold text-emerald-800">Improved checks ({pointsImpact.improved.length})</h3>{pointsImpact.improved.length ? <ul className="mt-2 space-y-2 text-sm text-slate-600">{pointsImpact.improved.map((item) => <li key={item.code}>+ {item.title} <span className="text-xs text-slate-400">({item.pointsImpact} pts recovered)</span></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No checks improved.</p>}</div>
+                <div><h3 className="text-sm font-semibold text-rose-800">Regressed checks ({pointsImpact.regressed.length})</h3>{pointsImpact.regressed.length ? <ul className="mt-2 space-y-2 text-sm text-slate-600">{pointsImpact.regressed.map((item) => <li key={item.code}>− {item.title} <span className="text-xs text-slate-400">({item.pointsImpact} pts at risk)</span></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No checks regressed.</p>}</div>
+              </div>
+              <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">This is a deterministic comparison against Roviq’s current content-readiness rubric, not a hiring prediction. Keep only edits that are accurate and supported by your experience. Save separately when you are satisfied.</p>
+            </div>}
+          </section>}
+
           {hasDraft && resume && <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6" aria-label="Job description matching">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Role relevance · M2.3</p>
@@ -522,7 +556,7 @@ export default function HomePage() {
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Paste the job description to compare its recognized requirements with your resume. Direct skills and evidence found in other sections are shown separately.</p>
             </div>
             <label className="mt-5 block text-sm font-semibold" htmlFor="job-description">Job description
-              <textarea id="job-description" rows={8} value={jobDescription} onChange={(event) => { setJobDescription(event.target.value); setJobMatch(null); }} placeholder="Paste the full job description here…" className="mt-2 w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm leading-6 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+              <textarea id="job-description" rows={8} value={jobDescription} onChange={(event) => { setJobDescription(event.target.value); setJobMatch(null); setPointsImpact(null); }} placeholder="Paste the full job description here…" className="mt-2 w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm leading-6 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
             </label>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500">At least 80 characters. Matching runs locally with a curated skills catalog.</p>
@@ -575,13 +609,13 @@ export default function HomePage() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <h3 className="font-semibold">Professional summary</h3>
-              <textarea rows={5} value={resume.summary} onChange={(event) => { setJobMatch(null); setResume((current) => current ? { ...current, summary: event.target.value } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm leading-6 outline-none focus:border-indigo-500" placeholder="Write a concise professional summary…" />
+              <textarea rows={5} value={resume.summary} onChange={(event) => { setJobMatch(null); setPointsImpact(null); setResume((current) => current ? { ...current, summary: event.target.value } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm leading-6 outline-none focus:border-indigo-500" placeholder="Write a concise professional summary…" />
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <h3 className="font-semibold">Skills</h3>
               <p className="mt-1 text-xs text-slate-500">Separate skills with commas.</p>
-              <textarea rows={3} value={resume.skills.join(', ')} onChange={(event) => { setJobMatch(null); setResume((current) => current ? { ...current, skills: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
+              <textarea rows={3} value={resume.skills.join(', ')} onChange={(event) => { setJobMatch(null); setPointsImpact(null); setResume((current) => current ? { ...current, skills: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
