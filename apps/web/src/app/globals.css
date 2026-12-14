@@ -177,3 +177,38 @@ h1 em,h2 em { font-family:var(--font-display); font-weight:600; }
   .workspace-shell .py-10 { padding-block: 1rem; }
   .workspace-shell .text-4xl { font-size: 2rem; line-height: 1.1; }
 }
+
+/* Workspace refinement: compact, product-first layout, scoped to the application. */
+.workspace-shell { color:var(--color-ink); }
+.workspace-shell .max-w-7xl { max-width:1280px; }
+.workspace-shell .py-10 { padding-top:28px; padding-bottom:32px; }
+.workspace-shell .pt-8 { padding-top:24px; }
+.workspace-shell .gap-8 { gap:20px; }
+.workspace-shell .mb-8 { margin-bottom:22px; }
+.workspace-shell .mt-8 { margin-top:22px; }
+.workspace-shell .rounded-3xl { border-radius:18px; }
+.workspace-shell .rounded-2xl { border-radius:14px; }
+.workspace-shell .p-7 { padding:24px; }
+.workspace-shell .p-6 { padding:20px; }
+.workspace-shell .p-5 { padding:16px; }
+.workspace-shell .text-slate-500 { color:var(--color-muted); }
+.workspace-shell .text-slate-600 { color:#5f6e61; }
+.workspace-shell .text-slate-400 { color:#899487; }
+.workspace-shell .text-slate-900,.workspace-shell .text-slate-950 { color:var(--color-ink); }
+.workspace-shell .bg-slate-50,.workspace-shell .bg-slate-50\/70 { background:#F2F3E9; }
+.workspace-shell .bg-slate-100 { background:#ECEFE5; }
+.workspace-shell .border-slate-100 { border-color:#E6E9DE; }
+.workspace-shell input:not([type=file]),.workspace-shell textarea,.workspace-shell select {
+  background:var(--color-paper); color:var(--color-ink);
+}
+.workspace-shell button { transition:background-color .16s ease,border-color .16s ease,transform .16s ease; }
+.workspace-shell button:focus-visible { outline:2px solid var(--color-lime); outline-offset:2px; }
+.workspace-shell [role=status] { line-height:1.5; }
+@media (max-width: 1023px) {
+  .workspace-shell .grid.lg\\:grid-cols-\\[minmax\\(0\\,1fr\\)_300px\\] { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width: 640px) {
+  .workspace-shell .py-10 { padding-top:18px; padding-bottom:22px; }
+  .workspace-shell .p-7,.workspace-shell .p-6 { padding:16px; }
+  .workspace-shell .text-4xl { font-size:2rem; line-height:1.1; }
+}
