@@ -56,14 +56,14 @@ function education(s?:Section):Record<string,unknown>[] {
 }
 function certifications(s?:Section):Record<string,unknown>[] {
   return (s?.blocks??[]).filter(b=>clean(b.text)).map(b=>{const p=parts(b.text),e=evidence([b]);
-    return {name:p[0]??clean(b.text),issuer:p[1]??'',date:e.date,url:e.url,...e};});
+    return {name:p[0]??clean(b.text),issuer:p[1]??'',...e};});
 }
 function projects(s?:Section):Record<string,unknown>[] {
   const bs=s?.blocks.filter(b=>clean(b.text))??[];if(!bs.length)return[];
   const p=parts(bs[0].text),e=evidence(bs);
   const technologies=bs.flatMap(b=>b.text.match(/(?:technologies|tech stack|tools)\s*:\s*(.+)$/i)?.[1]?.split(/[,;|]/).map(clean)??[]);
   const description=bs.slice(1).map(b=>clean(b.text).replace(/^[-•*]\s*/, '')).filter(Boolean).join('\n');
-  return [{name:p[0]??'',description,technologies,url:e.url,...e}];
+  return [{name:p[0]??'',description,technologies,...e}];
 }
 /** Maps conservative field candidates and retains original source evidence for correction. */
 export function normalizeResume(input:ResumeNormalizationInput):ResumeNormalizationResult {
