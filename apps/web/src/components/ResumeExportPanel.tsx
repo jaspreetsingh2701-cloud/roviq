@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { createResumeDocx, type ResumeTemplate } from '@roviq/document-parser/resume-docx-export';
 import type { Resume } from '@roviq/resume-schema';
 
@@ -31,10 +31,6 @@ export function ResumeExportPanel({ resume }: ResumeExportPanelProps) {
     return values.length ? [{label,values}] : [];
   });
   const [zoom,setZoom] = useState(85);
-  const pageCount = useMemo(() => {
-    const textLength = [resume.basics.name, resume.basics.email, resume.basics.phone, resume.basics.location, resume.summary, ...resume.basics.links, ...resume.skills, ...entries.flatMap((group) => group.values.map(display))].join(' ').length;
-    return Math.max(1, Math.ceil(textLength / 2600));
-  }, [resume, entries]);
   async function downloadDocx() {
     if (exporting) return;
     setExporting(true); setError('');
@@ -59,8 +55,12 @@ export function ResumeExportPanel({ resume }: ResumeExportPanelProps) {
         <p className="export-footnote">PDF opens your browser’s print dialog. DOCX is generated locally in your browser.</p>
         {error&&<p role="alert" className="export-error">{error}</p>}
       </div>
-      <div className="resume-preview-stage"><div className="resume-preview-toolbar"><span>LIVE PREVIEW</span><span>A4 · {template}</span></div>
-        <article className={`resume-live-page resume-live-page--${template}`}>
+      <div className="resume-preview-stage">
+        <div className="resume-preview-toolbar">
+          <div><strong>DOCUMENT PREVIEW</strong><small>A4 · {template}</small></div>
+          <div className="resume-zoom-controls"><button type="button" aria-label="Zoom out" onClick={() => setZoom((value) => Math.max(70, value - 5))} disabled={zoom <= 70}>−</button><span>{zoom}%</span><button type="button" aria-label="Zoom in" onClick={() => setZoom((value) => Math.min(100, value + 5))} disabled={zoom >= 100}>+</button></div>
+        </div>
+        <article style={{'--resume-zoom': zoom / 100} as React.CSSProperties} className={`resume-live-page resume-live-page--${template}`}>
           <header><h1>{resume.basics.name||'Your name'}</h1><p>{[resume.basics.email,resume.basics.phone,resume.basics.location].filter(Boolean).join(' · ')}</p>{resume.basics.links.length>0&&<p>{resume.basics.links.join(' · ')}</p>}</header>
           {resume.summary.trim()&&<section><h4>PROFILE</h4><p>{resume.summary}</p></section>}
           {resume.skills.length>0&&<section><h4>SKILLS</h4><p>{resume.skills.join(' · ')}</p></section>}
