@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { createResumeDocx, type ResumeTemplate } from '@roviq/document-parser/resume-docx-export';
 import type { Resume } from '@roviq/resume-schema';
 
@@ -60,7 +60,7 @@ export function ResumeExportPanel({ resume }: ResumeExportPanelProps) {
           <div><strong>DOCUMENT PREVIEW</strong><small>A4 · {template}</small></div>
           <div className="resume-zoom-controls"><button type="button" aria-label="Zoom out" onClick={() => setZoom((value) => Math.max(70, value - 5))} disabled={zoom <= 70}>−</button><span>{zoom}%</span><button type="button" aria-label="Zoom in" onClick={() => setZoom((value) => Math.min(100, value + 5))} disabled={zoom >= 100}>+</button></div>
         </div>
-        <article style={{'--resume-zoom': zoom / 100} as React.CSSProperties} className={`resume-live-page resume-live-page--${template}`}>
+        <article style={{'--resume-zoom': zoom / 100} as CSSProperties} className={`resume-live-page resume-live-page--${template}`}>
           <header><h1>{resume.basics.name||'Your name'}</h1><p>{[resume.basics.email,resume.basics.phone,resume.basics.location].filter(Boolean).join(' · ')}</p>{resume.basics.links.length>0&&<p>{resume.basics.links.join(' · ')}</p>}</header>
           {resume.summary.trim()&&<section><h4>PROFILE</h4><p>{resume.summary}</p></section>}
           {resume.skills.length>0&&<section><h4>SKILLS</h4><p>{resume.skills.join(' · ')}</p></section>}
