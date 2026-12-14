@@ -251,6 +251,7 @@ export default function HomePage() {
   }
 
   function updateBasics(field: 'name' | 'email' | 'phone' | 'location', value: string) {
+    setJobMatch(null);
     setResume((current) => current ? {
       ...current,
       basics: { ...current.basics, [field]: value },
@@ -258,6 +259,7 @@ export default function HomePage() {
   }
 
   function updateLinks(value: string) {
+    setJobMatch(null);
     setResume((current) => current ? {
       ...current,
       basics: {
@@ -268,6 +270,7 @@ export default function HomePage() {
   }
 
   function updateSectionDraft(key: SectionKey, value: string) {
+    setJobMatch(null);
     setSectionDrafts((current) => ({ ...current, [key]: value }));
   }
 
@@ -572,13 +575,13 @@ export default function HomePage() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <h3 className="font-semibold">Professional summary</h3>
-              <textarea rows={5} value={resume.summary} onChange={(event) => setResume((current) => current ? { ...current, summary: event.target.value } : current)} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm leading-6 outline-none focus:border-indigo-500" placeholder="Write a concise professional summary…" />
+              <textarea rows={5} value={resume.summary} onChange={(event) => { setJobMatch(null); setResume((current) => current ? { ...current, summary: event.target.value } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm leading-6 outline-none focus:border-indigo-500" placeholder="Write a concise professional summary…" />
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <h3 className="font-semibold">Skills</h3>
               <p className="mt-1 text-xs text-slate-500">Separate skills with commas.</p>
-              <textarea rows={3} value={resume.skills.join(', ')} onChange={(event) => setResume((current) => current ? { ...current, skills: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) } : current)} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
+              <textarea rows={3} value={resume.skills.join(', ')} onChange={(event) => { setJobMatch(null); setResume((current) => current ? { ...current, skills: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
