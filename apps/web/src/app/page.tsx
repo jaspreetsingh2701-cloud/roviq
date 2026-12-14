@@ -30,6 +30,7 @@ interface SavedResume {
   title: string;
   status: string;
   schemaVersion: number;
+  updatedAt: string;
   content?: {
     resume?: unknown;
     sourceFile?: StoredFile;
@@ -474,7 +475,7 @@ export default function HomePage() {
                 <label className="text-sm font-medium">Phone<input value={resume.basics.phone} onChange={(event) => updateBasics('phone', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
                 <label className="text-sm font-medium">Location<input value={resume.basics.location} onChange={(event) => updateBasics('location', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
               </div>
-              <label className="mt-4 block text-sm font-medium">Links <span className="font-normal text-slate-400">(one per line)</span><textarea rows={3} value={resume.basics.links.join('\n')} onChange={(event) => updateBasics('links', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-mono text-sm font-normal outline-none focus:border-indigo-500" /></label>
+              <label className="mt-4 block text-sm font-medium">Links <span className="font-normal text-slate-400">(one per line)</span><textarea rows={3} value={resume.basics.links.join('\n')} onChange={(event) => updateLinks(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-mono text-sm font-normal outline-none focus:border-indigo-500" /></label>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
