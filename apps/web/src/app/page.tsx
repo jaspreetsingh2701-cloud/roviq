@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { resumeSchema, type Resume } from '@roviq/resume-schema';
 import {
   apiRequest,
@@ -173,7 +173,7 @@ export default function HomePage() {
     chooseFile(event.dataTransfer.files?.[0]);
   }
 
-  async function handleAuth(event: React.FormEvent<HTMLFormElement>) {
+  async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError('');
@@ -235,12 +235,19 @@ export default function HomePage() {
     }
   }
 
-  function updateBasics(field: keyof Resume['basics'], value: string) {
+  function updateBasics(field: 'name' | 'email' | 'phone' | 'location', value: string) {
+    setResume((current) => current ? {
+      ...current,
+      basics: { ...current.basics, [field]: value },
+    } : current);
+  }
+
+  function updateLinks(value: string) {
     setResume((current) => current ? {
       ...current,
       basics: {
         ...current.basics,
-        [field]: field === 'links' ? value.split('\n').map((item) => item.trim()).filter(Boolean) : value,
+        links: value.split('\\n').map((item) => item.trim()).filter(Boolean),
       },
     } : current);
   }
