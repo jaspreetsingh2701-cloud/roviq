@@ -182,9 +182,15 @@ export default function HomePage() {
       const next = authMode === 'signin'
         ? await signIn(email.trim(), password)
         : await signUp(email.trim(), password);
+      setPassword('');
+      if (!next) {
+        setAuthMessage('Account created. Check your email to confirm your address, then sign in.');
+        return;
+      }
       saveSession(next);
       setSession(next);
-      setPassword('');
+      setAuthMessage(authMode === 'signup' ? 'Account created and signed in.' : 'Signed in successfully.');
+
       setAuthMessage(authMode === 'signup' ? 'Account created and signed in.' : 'Signed in successfully.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Authentication failed.');
