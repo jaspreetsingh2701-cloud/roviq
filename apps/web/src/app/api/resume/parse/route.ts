@@ -76,6 +76,17 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof DocumentParserError) {
+      if (error.code === 'PARSER_FAILURE') {
+        const cause = error.cause;
+        console.error('[resume-parser] PDF parser failure', {
+          code: error.code,
+          message: error.message,
+          causeName: cause instanceof Error ? cause.name : undefined,
+          causeMessage: cause instanceof Error ? cause.message : cause ? String(cause) : undefined,
+          causeStack: cause instanceof Error ? cause.stack : undefined,
+        });
+      }
+
       const status = error.code === 'FILE_TOO_LARGE' ? 413
         : error.code === 'UNSUPPORTED_DOCUMENT' ? 415
         : error.code === 'INVALID_PARSER_INPUT' ? 400
