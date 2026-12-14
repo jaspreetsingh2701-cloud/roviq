@@ -28,7 +28,14 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 1. **M2.1 — ATS readiness engine:** deterministic 100-point content rubric, dimension breakdown, actionable findings and evidence paths. **Complete (PR #30 merged).**
 2. **M2.2 — ATS X-Ray:** parser/layout diagnostics for reading order, columns, tables, headers/footers and extraction confidence. **Complete (PR #31 merged).**
 3. **M2.3 — Job-description match:** curated requirement extraction, weighted coverage and evidence-backed matched/partial/missing terms. **Complete (PR #32 merged).**
-4. **M2.4 — Points Impact:** compare a user-edited draft with its starting version using the same deterministic rubric; show improved and regressed checks without auto-editing or saving. **Implementation in progress.**
+4. **M2.4 — Points Impact:** compare a user-edited draft with its starting version using the same deterministic rubric; show improved and regressed checks without auto-editing or saving. **Complete (PR #33 merged).**
+
+## M3 Delivery Sequence
+
+1. **M3.1 — Immutable version history:** create a snapshot on every save, list prior versions, and restore a prior snapshot as a new version. **Implementation in progress.**
+2. **M3.2 — Master resume and variants:** separate the canonical profile from job-specific copies. **Planned.**
+3. **M3.3 — Builder editing experience:** structured section editor and live preview. **Planned.**
+4. **M3.4 — Templates and export:** ATS-friendly templates with PDF/DOCX round-trip checks. **Planned.**
 
 ## Dependency and Security Maintenance
 
