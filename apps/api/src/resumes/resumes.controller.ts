@@ -1,0 +1,49 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { AuthenticatedRequest, SupabaseAuthGuard } from '../auth/supabase-auth.guard';
+import { CreateResumeDto } from './dto/create-resume.dto';
+import { ResumesService } from './resumes.service';
+
+@Controller('resumes')
+@UseGuards(SupabaseAuthGuard)
+export class ResumesController {
+  constructor(private readonly resumesService: ResumesService) {}
+
+  @Post()
+  create(@Req() request: AuthenticatedRequest, @Body() body: CreateResumeDto) {
+    return this.resumesService.create(request.user.id, body.title, body.content);
+  }
+
+  @Get()
+  findAll(@Req() request: AuthenticatedRequest) {
+    return this.resumesService.findAll(request.user.id);
+  }
+
+  @Get(':id')
+  findOne(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.resumesService.findOne(request.user.id, id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.resumesService.remove(request.user.id, id);
+  }
+}
