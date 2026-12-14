@@ -326,12 +326,17 @@ export default function HomePage() {
         }
       }
 
+      // The database and file are now persisted; do not roll them back if a later list refresh fails.
+      createdId = null;
+      uploadedPath = null;
       setActiveResumeId(resumeId);
       setResume(edited);
-      await loadSavedResumes(session);
-      setNotice('Resume saved securely. You can reopen it from your saved resumes.');
       setFile(null);
       if (inputRef.current) inputRef.current.value = '';
+      setNotice('Resume saved securely. You can reopen it from your saved resumes.');
+      await loadSavedResumes(session).catch(() => {
+        setError('Your resume was saved, but the saved-resume list could not be refreshed. Reload the page to update it.');
+      });
     } catch (cause) {
       if (createdId) {
         if (uploadedPath) await deleteStoredResumeFile(uploadedPath, session).catch(() => undefined);
