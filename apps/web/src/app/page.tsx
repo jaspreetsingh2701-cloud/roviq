@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { resumeSchema, type Resume } from '@roviq/resume-schema';
+import type { AtsXrayReport } from '@roviq/document-parser';
 import {
   apiRequest,
   clearSession,
@@ -23,6 +24,7 @@ interface ParseResult {
   confidence: Record<string, 'high' | 'medium' | 'low' | 'not-found'>;
   unassignedBlocks: { blockId: string; text: string; reason: string }[];
   warnings: string[];
+  atsXray: AtsXrayReport;
 }
 
 interface SavedResume {
@@ -36,6 +38,7 @@ interface SavedResume {
     sourceFile?: StoredFile;
     confidence?: ParseResult['confidence'];
     warnings?: string[];
+    atsXray?: AtsXrayReport;
     unassignedBlocks?: ParseResult['unassignedBlocks'];
   } | null;
 }
@@ -90,6 +93,7 @@ export default function HomePage() {
   const [sourceFile, setSourceFile] = useState<StoredFile | null>(null);
   const [confidence, setConfidence] = useState<ParseResult['confidence']>({});
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [atsXray, setAtsXray] = useState<AtsXrayReport | null>(null);
   const [unassignedBlocks, setUnassignedBlocks] = useState<ParseResult['unassignedBlocks']>([]);
   const [savedResumes, setSavedResumes] = useState<SavedResume[]>([]);
   const [activeResumeId, setActiveResumeId] = useState<string | null>(null);
@@ -160,6 +164,7 @@ export default function HomePage() {
     setActiveResumeId(null);
     setSourceFile(null);
     setWarnings([]);
+    setAtsXray(null);
     setUnassignedBlocks([]);
   }
 
@@ -228,6 +233,7 @@ export default function HomePage() {
       setSectionDrafts(sectionDraftsFromResume(validated));
       setConfidence(payload.confidence);
       setWarnings(payload.warnings);
+      setAtsXray(payload.atsXray);
       setUnassignedBlocks(payload.unassignedBlocks);
       setSourceFile(null);
       setActiveResumeId(null);
@@ -295,6 +301,7 @@ export default function HomePage() {
         sourceFile,
         confidence,
         warnings,
+        atsXray,
         unassignedBlocks,
       };
 
@@ -360,6 +367,7 @@ export default function HomePage() {
       setSourceFile(saved.content?.sourceFile ?? null);
       setConfidence(saved.content?.confidence ?? {});
       setWarnings(saved.content?.warnings ?? []);
+      setAtsXray(saved.content?.atsXray ?? null);
       setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
       setActiveResumeId(saved.id);
       setFileName(saved.title);
@@ -476,6 +484,26 @@ export default function HomePage() {
 
           {error && <p role="alert" className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
           {notice && <p role="status" className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+
+          {atsXray && <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6" aria-label="ATS X-Ray diagnostics">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Parser diagnostics · v{atsXray.version}</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">ATS X-Ray</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A transparent view of what the parser could verify in your {atsXray.format.toUpperCase()} file. Warnings are review prompts, not an ATS pass/fail verdict.</p></div>
+              <div className="flex gap-3 text-center text-xs">
+                <div className="rounded-xl bg-emerald-50 px-3 py-2"><strong className="block text-lg text-emerald-700">{atsXray.summary.passed}</strong><span className="text-emerald-700">Passed</span></div>
+                <div className="rounded-xl bg-amber-50 px-3 py-2"><strong className="block text-lg text-amber-700">{atsXray.summary.warnings}</strong><span className="text-amber-700">Review</span></div>
+                <div className="rounded-xl bg-slate-100 px-3 py-2"><strong className="block text-lg text-slate-600">{atsXray.summary.unknown}</strong><span className="text-slate-600">Unknown</span></div>
+              </div>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {atsXray.diagnostics.map((item) => <article key={item.id} className="rounded-2xl border border-slate-200 p-4">
+                <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{item.title}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${item.status === 'warning' ? 'bg-amber-100 text-amber-800' : item.status === 'pass' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>{item.status.replace('-', ' ')}</span></div>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{item.summary}</p>
+                {item.evidence.length > 0 && <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-500">{item.evidence.map((evidence, index) => <li key={index}>• {evidence}</li>)}</ul>}
+                <p className="mt-3 text-xs leading-5 text-slate-500">{item.recommendation}</p>
+              </article>)}
+            </div>
+            <details className="mt-4 rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-semibold">What this report cannot verify</summary><ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-5 text-slate-500">{atsXray.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul></details>
+          </section>}
 
           {hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">
             <div className="flex flex-wrap items-end justify-between gap-3">

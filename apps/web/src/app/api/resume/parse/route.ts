@@ -4,6 +4,7 @@ import {
   DocumentParserError,
   DocumentParserRegistry,
   PdfDocumentParser,
+  analyzeAtsXray,
 } from '@roviq/document-parser';
 import { normalizeResume } from '@roviq/resume-schema';
 
@@ -60,6 +61,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       file: { name: parsed.fileName, format: parsed.format, pageCount: parsed.pageCount },
+      atsXray: analyzeAtsXray(parsed),
       parser: parsed.parser,
       extractedText: parsed.text,
       pages: parsed.pages.map((page) => ({
