@@ -31,3 +31,11 @@ export const resumeSchema = z.object({
 
 export type Resume = z.infer<typeof resumeSchema>;
 export type ResumeBasics = z.infer<typeof resumeBasicsSchema>;
+
+export { normalizeResume } from './normalizer.js';
+export type {
+  NormalizedFieldConfidence,
+  ResumeNormalizationBlock,
+  ResumeNormalizationInput,
+  ResumeNormalizationResult,
+} from './normalizer.js';
