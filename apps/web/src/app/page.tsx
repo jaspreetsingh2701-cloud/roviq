@@ -253,7 +253,7 @@ export default function HomePage() {
       ...current,
       basics: {
         ...current.basics,
-        links: value.split('\\n').map((item) => item.trim()).filter(Boolean),
+        links: value.split('\n').map((item) => item.trim()).filter(Boolean),
       },
     } : current);
   }
