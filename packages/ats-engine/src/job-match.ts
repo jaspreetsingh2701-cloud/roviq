@@ -11,7 +11,6 @@ export interface JobMatchItem {
   readonly status: JobMatchStatus;
   readonly weight: number;
   readonly evidence: readonly string[];
-  readonly matchedText: readonly string[];
 }
 
 export interface JobMatchReport {
@@ -161,7 +160,6 @@ export function matchResumeToJobDescription(resume: Resume, jobDescription: stri
       status,
       weight: priority === 'required' ? 2 : 1,
       evidence: evidence.skillMatches.length > 0 ? ['skills'] : evidence.narrativeMatches.map((item) => item.path),
-      matchedText: [...evidence.skillMatches, ...evidence.narrativeMatches.map((item) => item.path)],
     }];
   });
 
