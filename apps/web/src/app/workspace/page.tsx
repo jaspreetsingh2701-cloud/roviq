@@ -384,7 +384,7 @@ export default function HomePage() {
           : fileName || 'Untitled resume';
       const content = {
         resume: edited,
-        sourceFile: guestMode ? null : sourceFile,
+        ...(sourceFile && !guestMode ? { sourceFile } : {}),
         confidence,
         warnings,
         atsXray,
@@ -419,14 +419,16 @@ export default function HomePage() {
       }
 
       if (!session) throw new Error('Sign in or continue as guest to save this resume.');
+      const currentSession = session;
+      if (!currentSession) throw new Error('Your session expired. Please sign in again.');
       let resumeId = activeResumeId;
       if (resumeId) {
-        await apiRequest<SavedResume>(`/resumes/${resumeId}`, session, {
+        await apiRequest<SavedResume>(`/resumes/${resumeId}`, currentSession, {
           method: 'PATCH',
           body: JSON.stringify({ title, content }),
         });
       } else {
-        const created = await apiRequest<SavedResume>('/resumes', session, {
+        const created = await apiRequest<SavedResume>('/resumes', currentSession, {
           method: 'POST',
           body: JSON.stringify({ title, content }),
         });
@@ -434,10 +436,10 @@ export default function HomePage() {
         createdId = created.id;
 
         if (file) {
-          const uploaded = await uploadResumeFile(file, session, created.id);
+          const uploaded = await uploadResumeFile(file, currentSession, created.id);
           uploadedPath = uploaded.path;
           const updatedContent = { ...content, sourceFile: uploaded };
-          await apiRequest<SavedResume>(`/resumes/${created.id}`, session, {
+          await apiRequest<SavedResume>(`/resumes/${created.id}`, currentSession, {
             method: 'PATCH',
             body: JSON.stringify({ content: updatedContent }),
           });
@@ -463,8 +465,8 @@ export default function HomePage() {
       });
     } catch (cause) {
       if (createdId) {
-        if (uploadedPath) await deleteStoredResumeFile(uploadedPath, session).catch(() => undefined);
-        await apiRequest<void>(`/resumes/${createdId}`, session, { method: 'DELETE' }).catch(() => undefined);
+        if (uploadedPath) await deleteStoredResumeFile(uploadedPath, currentSession).catch(() => undefined);
+        await apiRequest<void>(`/resumes/${createdId}`, currentSession, { method: 'DELETE' }).catch(() => undefined);
       }
       setError(cause instanceof Error ? cause.message : 'The resume could not be saved.');
     } finally {
