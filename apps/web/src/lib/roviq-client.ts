@@ -125,6 +125,8 @@ export async function signOut(session: AuthSession): Promise<void> {
         Authorization: `Bearer ${session.access_token}`,
       },
     });
+  } catch {
+    // Local sign-out must still complete when the auth endpoint is unreachable.
   } finally {
     clearSession();
   }
