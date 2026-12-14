@@ -54,7 +54,7 @@ test('rejects empty input before invoking Mammoth', async () => {
 });
 
 test('enforces the configured conversion input limit', async () => {
-  const structure = { sourcePart: 'word/document.xml', blocks: [], relationships: [] };
+  const structure: DocxStructure = { sourcePart: 'word/document.xml', blocks: [], relationships: [] };
   await assert.rejects(
     new DocxMammothConverter({ maxInputBytes: 1 }).convert(
       new Uint8Array([1, 2]),
