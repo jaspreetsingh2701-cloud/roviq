@@ -71,3 +71,22 @@ Guest progress is stored in the current browser only. Do not imply cloud sync or
 ## Implementation rule
 
 Before adding a new visual pattern, check the live `/design-system` page and this document. Prefer shared tokens and reusable components over one-off colours and utility combinations.
+
+## Product UI density and status language
+
+- Product screens should use a compact working layout: 1120–1280px content width, 16–20px card padding, 12–16px inter-card gaps, and 14–20px card radii. Reserve 32px+ spacing for major section transitions, not every control group.
+- Prefer a two-column working layout when a persistent contextual panel adds value. Keep the primary task visually dominant.
+- Use one primary action per panel. Secondary actions use paper/ivory surfaces and line borders; never use browser-default blue or arbitrary slate/navy fills.
+- Success uses sage/forest, warning uses pale lime/olive, errors use a restrained warm red, and neutral states use muted ink. Status pills are compact, sentence-case, and paired with text; colour is never the only signal.
+- Loading states must appear beside the task being processed and describe the current operation. Avoid fake percentage progress when the server cannot report a real percentage.
+- Evidence and confidence must be shown adjacent to extracted fields. Missing or uncertain information stays visibly unresolved; never synthesize a professional summary, employer, date, location, skill or achievement to make the form look complete.
+- Source block IDs are internal traceability identifiers. Present readable source excerpts and page references in the product; keep raw IDs available only in diagnostic details.
+
+## Resume parsing quality gates
+
+- Preserve document order by sorting on page number first, then page-local reading order. Reading order restarts on each page.
+- Treat page geometry and multi-column detection as evidence, not certainty. If columns or ordering are ambiguous, mark the affected content for review rather than flattening it silently.
+- Split experience entries only when a credible role boundary is found (for example, a date range plus a role/employer header). Retain source text and block IDs for every mapped entry.
+- Skill extraction must remove category labels and reject obvious prose, date ranges, locations and employment metadata. Do not infer skills from job descriptions unless the user explicitly confirms them.
+- A summary is extracted only from a detected summary/profile/objective section. If no such section exists, leave it empty and explain that the user can write one; do not generate one during parsing.
+- Keep a regression fixture for multi-page, multi-column resumes and assert that page 2 content never interleaves with page 1.
