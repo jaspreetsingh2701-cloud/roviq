@@ -1,816 +1,92 @@
-'use client';
+const steps = [
+  { number: '01 / FIND', title: 'Find a real fit', body: 'Explore fresh roles with experience-level labels, a quick eligibility check, and a match score that helps you focus.', link: 'Explore role matching', href: '#tools', icon: '⌕' },
+  { number: '02 / TAILOR', title: 'Make your resume relevant', body: 'Bring your strongest, most relevant experience forward. Every improvement should stay grounded in your own facts.', link: 'See the resume workspace', href: '/workspace', icon: '▤' },
+  { number: '03 / PREPARE', title: 'Walk in prepared', body: 'Practise likely questions from the job description and your experience, one interview round at a time.', link: 'Preview interview prep', href: '#tools', icon: '▣' },
+];
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
-import { resumeSchema, type Resume } from '@roviq/resume-schema';
-import type { AtsXrayReport } from '@roviq/document-parser';
-import { ResumeExportPanel } from '@/components/ResumeExportPanel';
-import {
-  matchResumeToJobDescription,
-  previewAtsPointsImpact,
-  type AtsPointsImpact,
-  type JobMatchReport,
-} from '@roviq/ats-engine';
-import {
-  apiRequest,
-  clearSession,
-  deleteStoredResumeFile,
-  readSession,
-  refreshSession,
-  saveSession,
-  signIn,
-  signOut,
-  signUp,
-  uploadResumeFile,
-  type AuthSession,
-} from '@/lib/roviq-client';
+const tools = [
+  { icon: '◎', title: 'Know where you stand before you apply', body: 'Check role requirements against your profile, from experience and degree to level, location, and CGPA.', detail: 'Role fit · eligibility · requirements', tone: 'sage' },
+  { icon: '◉', title: 'See the next resume improvement', body: 'Simple, specific pointers show where your experience can shine more clearly.', detail: 'Before 68 → After 85', tone: 'plain' },
+  { icon: '☷', title: 'Keep every application in view', body: 'Save a role, track where you applied, and see which conversations need a follow-up.', detail: 'Saved · Interview · Offer', tone: 'plain' },
+  { icon: '▣', title: 'Practise what matters most', body: 'Role-specific interview prompts help you shape honest answers from projects you have actually built.', detail: 'Project deep-dive · Technical round', tone: 'plain' },
+  { icon: '✳', title: 'Build the skill gap with a plan', body: 'Turn a missing skill into a small learning path, with a project idea to show what you know.', detail: 'Skill gap → practical roadmap', tone: 'plain' },
+];
 
-interface ParseResult {
-  file: { name: string; format: 'pdf' | 'docx'; pageCount: number };
-  extractedText: string;
-  resume: Resume;
-  confidence: Record<string, 'high' | 'medium' | 'low' | 'not-found'>;
-  unassignedBlocks: { blockId: string; text: string; reason: string }[];
-  warnings: string[];
-  atsXray: AtsXrayReport;
-}
+const faqs = [
+  ['How does Roviq find jobs?', 'Roviq is designed to help you assess role fit and organise your search. Role discovery and matching should be treated as decision support—not a promise of interviews or offers.'],
+  ['Will my resume include skills I don’t have?', 'No. Roviq is built around evidence-first editing. It helps you present experience clearly without inventing skills, employers, dates, or achievements.'],
+  ['Are these the company’s actual interview questions?', 'No. Practice prompts are generated from the role description and your own experience. They are preparation aids, not leaked or guaranteed interview questions.'],
+  ['Who is the toolkit for?', 'From freshers to senior professionals who want a calmer, more structured way to search, tailor a resume, and prepare.'],
+];
 
-interface SavedResume {
-  id: string;
-  title: string;
-  status: string;
-  schemaVersion: number;
-  updatedAt: string;
-  parentResumeId?: string | null;
-  content?: {
-    resume?: unknown;
-    sourceFile?: StoredFile;
-    confidence?: ParseResult['confidence'];
-    warnings?: string[];
-    atsXray?: AtsXrayReport;
-    unassignedBlocks?: ParseResult['unassignedBlocks'];
-  } | null;
-}
-
-interface ResumeVersionItem {
-  id: string;
-  version: number;
-  title: string;
-  schemaVersion: number;
-  createdAt: string;
-}
-
-interface StoredFile {
-  bucket: string;
-  path: string;
-  name: string;
-  mimeType: string;
-  size: number;
-}
-
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
-const SECTION_KEYS = ['experience', 'education', 'certifications', 'projects', 'customSections'] as const;
-type SectionKey = (typeof SECTION_KEYS)[number];
-type SectionDrafts = Record<SectionKey, string>;
-
-const EMPTY_DRAFTS: SectionDrafts = {
-  experience: '[]',
-  education: '[]',
-  certifications: '[]',
-  projects: '[]',
-  customSections: '[]',
-};
-
-function formatBytes(bytes: number): string {
-  return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function sectionDraftsFromResume(resume: Resume): SectionDrafts {
-  return {
-    experience: JSON.stringify(resume.experience, null, 2),
-    education: JSON.stringify(resume.education, null, 2),
-    certifications: JSON.stringify(resume.certifications, null, 2),
-    projects: JSON.stringify(resume.projects, null, 2),
-    customSections: JSON.stringify(resume.customSections, null, 2),
-  };
+function Arrow({ light = false }: { light?: boolean }) {
+  return <span aria-hidden="true" className={light ? 'arrow arrow-light' : 'arrow'}>↗</span>;
 }
 
 export default function HomePage() {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [session, setSession] = useState<AuthSession | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [authMessage, setAuthMessage] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [fileName, setFileName] = useState('');
-  const [resume, setResume] = useState<Resume | null>(null);
-  const [baselineResume, setBaselineResume] = useState<Resume | null>(null);
-  const [pointsImpact, setPointsImpact] = useState<AtsPointsImpact | null>(null);
-  const [sectionDrafts, setSectionDrafts] = useState<SectionDrafts>(EMPTY_DRAFTS);
-  const [sourceFile, setSourceFile] = useState<StoredFile | null>(null);
-  const [confidence, setConfidence] = useState<ParseResult['confidence']>({});
-  const [warnings, setWarnings] = useState<string[]>([]);
-  const [atsXray, setAtsXray] = useState<AtsXrayReport | null>(null);
-  const [jobDescription, setJobDescription] = useState('');
-  const [jobMatch, setJobMatch] = useState<JobMatchReport | null>(null);
-  const [unassignedBlocks, setUnassignedBlocks] = useState<ParseResult['unassignedBlocks']>([]);
-  const [savedResumes, setSavedResumes] = useState<SavedResume[]>([]);
-  const [resumeVersions, setResumeVersions] = useState<ResumeVersionItem[]>([]);
-  const [activeResumeId, setActiveResumeId] = useState<string | null>(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    let mounted = true;
-    async function restoreSession() {
-      try {
-        const stored = readSession();
-        if (!stored) return;
-        const valid = stored.expires_at < Math.floor(Date.now() / 1000) + 60
-          ? await refreshSession(stored)
-          : stored;
-        if (mounted) setSession(valid);
-      } catch {
-        clearSession();
-        if (mounted) setSession(null);
-      } finally {
-        if (mounted) setAuthLoading(false);
-      }
-    }
-    void restoreSession();
-    return () => { mounted = false; };
-  }, []);
-
-  const loadSavedResumes = useCallback(async (current: AuthSession) => {
-    const items = await apiRequest<SavedResume[]>('/resumes', current);
-    setSavedResumes(items);
-  }, []);
-
-  const loadResumeVersions = useCallback(async (current: AuthSession, resumeId: string) => {
-    const items = await apiRequest<ResumeVersionItem[]>(`/resumes/${resumeId}/versions`, current);
-    setResumeVersions(items);
-  }, []);
-
-  useEffect(() => {
-    if (!session) return;
-    void loadSavedResumes(session).catch((cause: unknown) => {
-      setError(cause instanceof Error ? cause.message : 'Could not load saved resumes.');
-    });
-  }, [session, loadSavedResumes]);
-
-  const hasDraft = Boolean(resume);
-  const activeTitle = useMemo(() => savedResumes.find((item) => item.id === activeResumeId)?.title ?? '', [savedResumes, activeResumeId]);
-
-  function chooseFile(next: File | undefined) {
-    setError('');
-    setNotice('');
-    if (!next) return;
-    const extension = next.name.split('.').pop()?.toLowerCase();
-    if (!['pdf', 'docx'].includes(extension ?? '')) {
-      setFile(null);
-      setError('Choose a PDF or DOCX file.');
-      return;
-    }
-    if (next.size > MAX_FILE_SIZE) {
-      setFile(null);
-      setError('This file is larger than the 20 MB limit.');
-      return;
-    }
-    if (next.size === 0) {
-      setFile(null);
-      setError('This file is empty.');
-      return;
-    }
-    setFile(next);
-    setFileName(next.name);
-    setResume(null);
-    setActiveResumeId(null);
-    setSourceFile(null);
-    setWarnings([]);
-    setAtsXray(null);
-    setJobMatch(null); setPointsImpact(null);
-    setUnassignedBlocks([]);
-  }
-
-  function onFileChange(event: ChangeEvent<HTMLInputElement>) {
-    chooseFile(event.target.files?.[0]);
-  }
-
-  function onDrop(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setDragging(false);
-    chooseFile(event.dataTransfer.files?.[0]);
-  }
-
-  async function handleAuth(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError('');
-    setAuthMessage('');
-    try {
-      const next = authMode === 'signin'
-        ? await signIn(email.trim(), password)
-        : await signUp(email.trim(), password);
-      setPassword('');
-      if (!next) {
-        setAuthMessage('Account created. Check your email to confirm your address, then sign in.');
-        return;
-      }
-      saveSession(next);
-      setSession(next);
-      setAuthMessage(authMode === 'signup' ? 'Account created and signed in.' : 'Signed in successfully.');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Authentication failed.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleSignOut() {
-    if (!session) return;
-    setBusy(true);
-    try {
-      await signOut(session);
-    } finally {
-      clearSession();
-      setSession(null);
-      setSavedResumes([]);
-      setResumeVersions([]);
-      setResume(null);
-      setActiveResumeId(null);
-      setBusy(false);
-    }
-  }
-
-  async function parseResume() {
-    if (!file || busy) return;
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const body = new FormData();
-      body.append('file', file);
-      const response = await fetch('/api/resume/parse', { method: 'POST', body });
-      const payload = (await response.json()) as ParseResult & { error?: string };
-      if (!response.ok) throw new Error(payload.error ?? 'Resume parsing failed.');
-      const validated = resumeSchema.parse(payload.resume);
-      setResume(validated);
-      setBaselineResume(validated);
-      setPointsImpact(null);
-      setSectionDrafts(sectionDraftsFromResume(validated));
-      setConfidence(payload.confidence);
-      setWarnings(payload.warnings);
-      setAtsXray(payload.atsXray);
-      setJobMatch(null); setPointsImpact(null);
-      setUnassignedBlocks(payload.unassignedBlocks);
-      setSourceFile(null);
-      setActiveResumeId(null);
-      setNotice('Extraction complete. Review every field before saving.');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Something went wrong while parsing this file.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function updateBasics(field: 'name' | 'email' | 'phone' | 'location', value: string) {
-    setJobMatch(null); setPointsImpact(null);
-    setResume((current) => current ? {
-      ...current,
-      basics: { ...current.basics, [field]: value },
-    } : current);
-  }
-
-  function updateLinks(value: string) {
-    setJobMatch(null); setPointsImpact(null);
-    setResume((current) => current ? {
-      ...current,
-      basics: {
-        ...current.basics,
-        links: value.split('\n').map((item) => item.trim()).filter(Boolean),
-      },
-    } : current);
-  }
-
-  function updateSectionItem(key: SectionKey, index: number, field: string, value: string) {
-    setJobMatch(null); setPointsImpact(null);
-    setSectionDrafts((current) => {
-      const items = JSON.parse(current[key]) as Record<string, unknown>[];
-      const item = { ...items[index] };
-      const previous = item[field];
-      let next: unknown = value;
-      if (typeof previous === 'number') next = value.trim() === '' ? '' : Number(value);
-      else if (typeof previous === 'boolean') next = value === 'true';
-      else if (previous !== null && typeof previous === 'object') {
-        try { next = JSON.parse(value) as unknown; } catch { return current; }
-      }
-      item[field] = next;
-      items[index] = item;
-      return { ...current, [key]: JSON.stringify(items, null, 2) };
-    });
-  }
-
-  function addSectionItem(key: SectionKey) {
-    const templates: Record<SectionKey, Record<string, unknown>> = {
-      experience: { role: '', company: '', location: '', startDate: '', endDate: '', description: '' },
-      education: { degree: '', institution: '', location: '', startDate: '', endDate: '' },
-      certifications: { name: '', issuer: '', date: '' },
-      projects: { name: '', description: '', technologies: '' },
-      customSections: { title: '', content: '' },
-    };
-    setSectionDrafts((current) => ({
-      ...current,
-      [key]: JSON.stringify([...JSON.parse(current[key]), templates[key]], null, 2),
-    }));
-    setJobMatch(null); setPointsImpact(null);
-  }
-
-  function removeSectionItem(key: SectionKey, index: number) {
-    setSectionDrafts((current) => ({
-      ...current,
-      [key]: JSON.stringify((JSON.parse(current[key]) as unknown[]).filter((_, itemIndex) => itemIndex !== index), null, 2),
-    }));
-    setJobMatch(null); setPointsImpact(null);
-  }
-
-  function updateSectionDraft(key: SectionKey, value: string) {
-    setJobMatch(null); setPointsImpact(null);
-    setSectionDrafts((current) => ({ ...current, [key]: value }));
-  }
-
-  function getEditedResume(): Resume {
-    if (!resume) throw new Error('Upload or open a resume before saving.');
-    const parsedSections = Object.fromEntries(
-      SECTION_KEYS.map((key) => {
-        const parsed: unknown = JSON.parse(sectionDrafts[key]);
-        if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) {
-          throw new Error(`${key} must be a JSON array of objects.`);
-        }
-        return [key, parsed];
-      }),
-    );
-    return resumeSchema.parse({
-      ...resume,
-      skills: resume.skills,
-      ...parsedSections,
-    });
-  }
-
-  async function saveResume() {
-    if (!session || !resume || busy) return;
-    setBusy(true);
-    setError('');
-    setNotice('');
-    let createdId: string | null = null;
-    let uploadedPath: string | null = null;
-    try {
-      const edited = getEditedResume();
-      const title = activeResumeId
-        ? activeTitle || fileName || 'Untitled resume'
-        : edited.basics.name.trim()
-          ? `${edited.basics.name.trim()} — Resume`
-          : fileName || 'Untitled resume';
-      const content = {
-        resume: edited,
-        sourceFile,
-        confidence,
-        warnings,
-        atsXray,
-        unassignedBlocks,
-      };
-
-      let resumeId = activeResumeId;
-      if (resumeId) {
-        await apiRequest<SavedResume>(`/resumes/${resumeId}`, session, {
-          method: 'PATCH',
-          body: JSON.stringify({ title, content }),
-        });
-      } else {
-        const created = await apiRequest<SavedResume>('/resumes', session, {
-          method: 'POST',
-          body: JSON.stringify({ title, content }),
-        });
-        resumeId = created.id;
-        createdId = created.id;
-
-        if (file) {
-          const uploaded = await uploadResumeFile(file, session, created.id);
-          uploadedPath = uploaded.path;
-          const updatedContent = { ...content, sourceFile: uploaded };
-          await apiRequest<SavedResume>(`/resumes/${created.id}`, session, {
-            method: 'PATCH',
-            body: JSON.stringify({ content: updatedContent }),
-          });
-          setSourceFile(uploaded);
-        }
-      }
-
-      // The database and file are now persisted; do not roll them back if a later list refresh fails.
-      createdId = null;
-      uploadedPath = null;
-      setActiveResumeId(resumeId);
-      await loadResumeVersions(session, resumeId).catch(() => {
-        setError('Your resume was saved, but version history could not be refreshed. Reload the page to update it.');
-      });
-      setResume(edited);
-      setBaselineResume(edited);
-      setPointsImpact(null);
-      setFile(null);
-      if (inputRef.current) inputRef.current.value = '';
-      setNotice('Resume saved securely. You can reopen it from your saved resumes.');
-      await loadSavedResumes(session).catch(() => {
-        setError('Your resume was saved, but the saved-resume list could not be refreshed. Reload the page to update it.');
-      });
-    } catch (cause) {
-      if (createdId) {
-        if (uploadedPath) await deleteStoredResumeFile(uploadedPath, session).catch(() => undefined);
-        await apiRequest<void>(`/resumes/${createdId}`, session, { method: 'DELETE' }).catch(() => undefined);
-      }
-      setError(cause instanceof Error ? cause.message : 'The resume could not be saved.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function openSavedResume(id: string) {
-    if (!session || busy) return;
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const saved = await apiRequest<SavedResume>(`/resumes/${id}`, session);
-      const parsed = resumeSchema.safeParse(saved.content?.resume);
-      if (!parsed.success) throw new Error('This saved item does not contain a supported resume draft.');
-      setResume(parsed.data);
-      setBaselineResume(parsed.data);
-      setPointsImpact(null);
-      setSectionDrafts(sectionDraftsFromResume(parsed.data));
-      setSourceFile(saved.content?.sourceFile ?? null);
-      setConfidence(saved.content?.confidence ?? {});
-      setWarnings(saved.content?.warnings ?? []);
-      setAtsXray(saved.content?.atsXray ?? null);
-      setJobMatch(null); setPointsImpact(null);
-      setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
-      setActiveResumeId(saved.id);
-      await loadResumeVersions(session, saved.id).catch(() => {
-        setError('Resume opened, but version history could not be loaded.');
-      });
-      setFileName(saved.title);
-      setFile(null);
-      if (inputRef.current) inputRef.current.value = '';
-      setNotice('Saved resume opened. Your changes will update this version.');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not open this resume.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function createResumeVariant() {
-    if (!session || !activeResumeId || busy) return;
-    const active = savedResumes.find((item) => item.id === activeResumeId);
-    if (active?.parentResumeId) return;
-    const title = window.prompt('Name this job-specific variant (for example, Senior React Engineer — Acme):');
-    if (!title?.trim()) return;
-    setBusy(true); setError(''); setNotice('');
-    try {
-      const created = await apiRequest<SavedResume>(`/resumes/${activeResumeId}/variants`, session, { method: 'POST', body: JSON.stringify({ title: title.trim() }) });
-      await loadSavedResumes(session);
-      const saved = await apiRequest<SavedResume>(`/resumes/${created.id}`, session);
-      const parsed = resumeSchema.safeParse(saved.content?.resume);
-      if (!parsed.success) throw new Error('The new variant does not contain a supported resume draft.');
-      setResume(parsed.data); setBaselineResume(parsed.data); setSectionDrafts(sectionDraftsFromResume(parsed.data));
-      setSourceFile(saved.content?.sourceFile ?? null); setConfidence(saved.content?.confidence ?? {}); setWarnings(saved.content?.warnings ?? []);
-      setAtsXray(saved.content?.atsXray ?? null); setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
-      setActiveResumeId(saved.id); await loadResumeVersions(session, saved.id);
-      setNotice('Job-specific variant created. Changes to it will not modify the master resume.');
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create this variant.'); }
-    finally { setBusy(false); }
-  }
-
-  async function restoreResumeVersion(versionId: string) {
-    if (!session || !activeResumeId || busy) return;
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const restored = await apiRequest<SavedResume>(
-        `/resumes/${activeResumeId}/versions/${versionId}/restore`,
-        session,
-        { method: 'POST' },
-      );
-      const parsed = resumeSchema.safeParse(restored.content?.resume);
-      if (!parsed.success) throw new Error('The selected version does not contain a supported resume draft.');
-      setResume(parsed.data);
-      setBaselineResume(parsed.data);
-      setPointsImpact(null);
-      setJobMatch(null);
-      setSectionDrafts(sectionDraftsFromResume(parsed.data));
-      setSourceFile(restored.content?.sourceFile ?? null);
-      setConfidence(restored.content?.confidence ?? {});
-      setWarnings(restored.content?.warnings ?? []);
-      setAtsXray(restored.content?.atsXray ?? null);
-      setUnassignedBlocks(restored.content?.unassignedBlocks ?? []);
-      await loadResumeVersions(session, activeResumeId);
-      setNotice('Earlier version restored as a new version. Your previous history is preserved.');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not restore this version.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function deleteResume(id: string) {
-    if (!session || busy || !window.confirm('Delete this saved resume? This cannot be undone.')) return;
-    setBusy(true);
-    setError('');
-    try {
-      const item = await apiRequest<SavedResume>(`/resumes/${id}`, session);
-      if (item.content?.sourceFile?.path) {
-        await deleteStoredResumeFile(item.content.sourceFile.path, session);
-      }
-      await apiRequest<void>(`/resumes/${id}`, session, { method: 'DELETE' });
-      if (activeResumeId === id) {
-        setResumeVersions([]);
-        setResume(null);
-        setActiveResumeId(null);
-        setSourceFile(null);
-      }
-      await loadSavedResumes(session);
-      setNotice('Resume deleted.');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not delete this resume.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (authLoading) {
-    return <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] text-sm text-slate-500">Loading your workspace…</main>;
-  }
-
-  if (!session) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-5 py-12 text-slate-900">
-        <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-          <a href="/" className="flex items-center gap-3" aria-label="Roviq home">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-sm font-bold text-white">R</span>
-            <span className="text-xl font-semibold tracking-tight">roviq<span className="text-indigo-600">.</span></span>
-          </a>
-          <p className="mt-9 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">Your resume workspace</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">{authMode === 'signin' ? 'Welcome back.' : 'Create your account.'}</h1>
-          <p className="mt-3 text-sm leading-6 text-slate-500">Sign in to review, save and manage your resumes securely.</p>
-          <form className="mt-8 space-y-4" onSubmit={handleAuth}>
-            <label className="block text-sm font-medium">Email
-              <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
-            </label>
-            <label className="block text-sm font-medium">Password
-              <input type="password" autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
-            </label>
-            {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-            {authMessage && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{authMessage}</p>}
-            <button disabled={busy} className="w-full rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60">{busy ? 'Please wait…' : authMode === 'signin' ? 'Sign in' : 'Create account'}</button>
-          </form>
-          <button type="button" onClick={() => { setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); setError(''); setAuthMessage(''); }} className="mt-6 w-full text-sm text-slate-500 hover:text-slate-900">
-            {authMode === 'signin' ? 'New to Roviq? Create an account' : 'Already have an account? Sign in'}
-          </button>
-        </section>
-      </main>
-    );
-  }
-
   return (
-    <main className="min-h-screen bg-[#f7f8fa] text-slate-900">
-      <header className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5 lg:px-10">
-          <a href="/" className="flex items-center gap-3" aria-label="Roviq home">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-sm font-bold text-white">R</span>
-            <span className="text-xl font-semibold tracking-tight">roviq<span className="text-indigo-600">.</span></span>
-          </a>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-slate-500 sm:block">{session.user.email}</span>
-            <button type="button" onClick={handleSignOut} disabled={busy} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Sign out</button>
-          </div>
-        </div>
+    <main className="landing">
+      <div className="announcement">✦ &nbsp; FOR JOB SEEKERS IN INDIA · FRESHER TO SENIOR</div>
+      <header className="site-header">
+        <a href="/" className="brand" aria-label="Roviq home"><span className="brand-mark">r</span><span>roviq</span></a>
+        <nav className="desktop-nav" aria-label="Main navigation">
+          <a href="#how-it-works">How it works</a><a href="#tools">Free tools</a><a href="#why-roviq">Why Roviq</a><a href="#faqs">FAQs</a>
+        </nav>
+        <a className="button button-primary header-cta" href="/workspace">Explore Roviq <Arrow light /></a>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-10">
-        <section className="min-w-0">
-          <div className="mb-8">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-indigo-600">Resume workspace</p>
-            <h1 className="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Make your experience work harder.</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Upload a resume, review every extracted field, correct the details and save a private copy to your workspace.</p>
+      <section className="hero section-shell">
+        <div className="hero-copy">
+          <span className="eyebrow"><span className="eyebrow-spark">✳</span> A CALMER WAY TO JOB HUNT</span>
+          <h1>Find the right<br/>role. <em>Be ready<br/>for it.</em></h1>
+          <p className="hero-description">Find better-fit jobs, tailor your resume with the facts that are yours, and walk into interviews prepared.</p>
+          <div className="hero-actions"><a className="button button-primary" href="/workspace">See how it works <Arrow light /></a><a className="button button-secondary" href="#tools">Explore the toolkit</a></div>
+          <p className="micro-note">◎ &nbsp; Free to start · Your experience stays yours</p>
+        </div>
+        <div className="hero-visual" aria-label="Illustration of the Roviq workspace">
+          <div className="orbit orbit-one"></div><div className="orbit orbit-two"></div>
+          <div className="workspace-window">
+            <div className="window-top"><span className="mini-brand"><span className="brand-mark mini">r</span> roviq workspace</span><span className="window-dots">•••</span></div>
+            <div className="workspace-layout">
+              <div className="workspace-rail"><span>⌕</span><span>▦</span><span>◷</span><span>▧</span></div>
+              <div className="workspace-content">
+                <div className="workspace-welcome"><div><small>Your next move starts here</small><strong>Good morning, Asha</strong></div><span className="profile-pill">● Profile ready</span></div>
+                <div className="workspace-subhead"><strong>Fresh roles that fit</strong><small>Updated recently</small></div>
+                {['Product Designer','Software Engineer','SDE Intern'].map((role,i)=><div className="role-row" key={role}><span className={'role-icon role-icon-'+i}>{['R','G','A'][i]}</span><span className="role-meta"><strong>{role}</strong><small>{['Bengaluru · 4–7 yrs','Gurugram · 3–6 yrs','Pune · Entry level'][i]}</small></span><strong className="match-score">{['86','78','71'][i]}%<small>match</small></strong></div>)}
+                <div className="workspace-footer">Your next step <span>Review top matches →</span></div>
+              </div>
+            </div>
           </div>
+          <div className="score-float"><span className="score-ring">85</span><span><strong>ATS score improved</strong><small>Based on your real experience</small></span><span className="trend">↗</span></div>
+        </div>
+      </section>
 
-          <div
-            onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={onDrop}
-            className={`rounded-3xl border-2 border-dashed bg-white p-7 text-center transition sm:p-10 ${dragging ? 'border-indigo-500 bg-indigo-50/60' : 'border-slate-300'}`}
-          >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
-              <svg viewBox="0 0 24 24" fill="none" className="h-7 w-7" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            </div>
-            <h2 className="mt-5 text-lg font-semibold">Drop your resume here</h2>
-            <p className="mt-2 text-sm text-slate-500">PDF or DOCX · Maximum 20 MB</p>
-            <input ref={inputRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={onFileChange} className="sr-only" aria-label="Choose resume file" />
-            <button type="button" onClick={() => inputRef.current?.click()} className="mt-5 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50">Browse files</button>
-          </div>
+      <section className="proof-strip section-shell" aria-label="Roviq highlights">
+        <div><strong>55+</strong><span>company career pages<br/>in the sample list</span></div><div><strong>6 hrs</strong><span>between saved job<br/>and next review</span></div><div><strong>3 free</strong><span>tailored resumes each<br/>month in the concept</span></div>
+        <div className="audience-row"><span>Made for every next step</span>{['Freshers','Mid-level seekers','Career switchers','Developers','Analysts','Senior talent'].map(x=><span className="audience-chip" key={x}>{x}</span>)}</div>
+      </section>
 
-          {file && <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0"><p className="truncate text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-slate-500">{formatBytes(file.size)}</p></div>
-            <button type="button" disabled={busy} onClick={parseResume} className="rounded-xl bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Extracting…' : 'Extract resume'}</button>
-          </div>}
+      <section className="journey-section" id="how-it-works">
+        <div className="section-shell">
+          <div className="section-heading heading-dark"><h2>From first search to <em>interview-<br className="mobile-break"/>ready.</em></h2><p>One profile, a more thoughtful job search, and practical preparation for the opportunities that feel right.</p></div>
+          <div className="step-grid">{steps.map((step)=><article className="step-card" key={step.number}><div className="step-card-top"><span>{step.number}</span><span className="step-icon">{step.icon}</span></div><h3>{step.title}</h3><p>{step.body}</p><a href={step.href}>{step.link} <span>→</span></a></article>)}</div>
+        </div>
+      </section>
 
-          {error && <p role="alert" className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
-          {notice && <p role="status" className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+      <section className="tools-section section-shell" id="tools">
+        <div className="section-heading"><h2>Small tools for <em>big next steps.</em></h2><p>Less juggling tabs. More time spent on the work that actually moves your search forward.</p></div>
+        <div className="tool-grid">
+          <article className="tool-card tool-card-feature"><div className="tool-copy"><span className="tool-icon">{tools[0].icon}</span><h3>{tools[0].title}</h3><p>{tools[0].body}</p></div><div className="eligibility-preview"><div><strong>Backend Developer · Bengaluru</strong><span className="fit-tag">✓ Looks like a fit</span></div><p>Experience <b>3–5 years · Your profile</b></p><p>Graduation year <b>2021–2024</b></p><p>Degree / branch <b>Matches your profile</b></p></div></article>
+          {tools.slice(1).map((tool,i)=><article className="tool-card" key={tool.title}><span className="tool-icon">{tool.icon}</span><h3>{tool.title}</h3><p>{tool.body}</p>{i===0?<div className="score-preview"><div><small>Before</small><strong>68</strong><small>ATS score</small></div><span>→</span><div><small>Improved</small><strong>85</strong><small>Based on evidence</small></div></div>:<div className="tool-detail">{tool.detail}</div>}</article>)}
+        </div>
+      </section>
 
-          {atsXray && <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6" aria-label="ATS X-Ray diagnostics">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Parser diagnostics · v{atsXray.version}</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">ATS X-Ray</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A transparent view of what the parser could verify in your {atsXray.format.toUpperCase()} file. Warnings are review prompts, not an ATS pass/fail verdict.</p></div>
-              <div className="flex gap-3 text-center text-xs">
-                <div className="rounded-xl bg-emerald-50 px-3 py-2"><strong className="block text-lg text-emerald-700">{atsXray.summary.passed}</strong><span className="text-emerald-700">Passed</span></div>
-                <div className="rounded-xl bg-amber-50 px-3 py-2"><strong className="block text-lg text-amber-700">{atsXray.summary.warnings}</strong><span className="text-amber-700">Review</span></div>
-                <div className="rounded-xl bg-slate-100 px-3 py-2"><strong className="block text-lg text-slate-600">{atsXray.summary.unknown}</strong><span className="text-slate-600">Unknown</span></div>
-              </div>
-            </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {atsXray.diagnostics.map((item) => <article key={item.id} className="rounded-2xl border border-slate-200 p-4">
-                <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{item.title}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${item.status === 'warning' ? 'bg-amber-100 text-amber-800' : item.status === 'pass' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>{item.status.replace('-', ' ')}</span></div>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{item.summary}</p>
-                {item.evidence.length > 0 && <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-500">{item.evidence.map((evidence, index) => <li key={index}>• {evidence}</li>)}</ul>}
-                <p className="mt-3 text-xs leading-5 text-slate-500">{item.recommendation}</p>
-              </article>)}
-            </div>
-            <details className="mt-4 rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-semibold">What this report cannot verify</summary><ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-5 text-slate-500">{atsXray.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul></details>
-          </section>}
+      <section className="truth-section" id="why-roviq"><div className="section-shell truth-inner"><div><h2>Better words.<br/><em>Never new facts.</em></h2><p>Your resume should sound like you on your best day—not like someone else. The Roviq concept puts honesty at the centre of every edit.</p><ul><li>◎ &nbsp; No invented numbers, skills or achievements.</li><li>◎ &nbsp; Missing skills are surfaced for your approval.</li><li>◎ &nbsp; Your profile and work stay yours to manage.</li></ul></div><div className="truth-checklist"><div className="checklist-head"><strong>Resume facts check</strong><small>Review before you export</small></div>{['Your role and responsibilities','Verified skills matching your history','Dates backed by your resume','No claims beyond your experience'].map(item=><div className="check-row" key={item}><span>✓</span><strong>{item}</strong><small>Evidence present</small></div>)}</div></div></section>
 
+      <section className="faq-section section-shell" id="faqs"><div className="faq-intro"><h2>A little more<br/><em>clarity.</em></h2><p>What to expect from a job-search companion that keeps your story yours.</p></div><div className="faq-list">{faqs.map(([question,answer])=><details key={question}><summary>{question}<span>⌄</span></summary><p>{answer}</p></details>)}</div></section>
 
-          {hasDraft && resume && baselineResume && <section className="mt-8 rounded-3xl border border-indigo-100 bg-white p-6" aria-label="ATS points impact preview">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Edit simulation · M2.4</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight">Points Impact</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Compare your current draft with the version you opened or extracted. This preview does not save or automatically change your resume.</p>
-            </div>
-            <button type="button" onClick={() => {
-              try {
-                setPointsImpact(previewAtsPointsImpact(baselineResume, getEditedResume()));
-                setError('');
-              } catch (cause) {
-                setError(cause instanceof Error ? cause.message : 'Could not preview this edit.');
-              }
-            }} className="mt-5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Preview points impact</button>
-            {pointsImpact && <div className="mt-6 border-t border-slate-100 pt-5">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Starting score</p><p className="mt-1 text-3xl font-semibold">{pointsImpact.beforeScore}<span className="text-base text-slate-400">/100</span></p></div>
-                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Draft score</p><p className="mt-1 text-3xl font-semibold">{pointsImpact.afterScore}<span className="text-base text-slate-400">/100</span></p></div>
-                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Score change</p><p className={"mt-1 text-3xl font-semibold " + (pointsImpact.delta > 0 ? 'text-emerald-700' : pointsImpact.delta < 0 ? 'text-rose-700' : 'text-slate-700')}>{pointsImpact.delta > 0 ? '+' : ''}{pointsImpact.delta}</p></div>
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div><h3 className="text-sm font-semibold text-emerald-800">Improved checks ({pointsImpact.improved.length})</h3>{pointsImpact.improved.length ? <ul className="mt-2 space-y-2 text-sm text-slate-600">{pointsImpact.improved.map((item) => <li key={item.code}>+ {item.title} <span className="text-xs text-slate-400">({item.pointsImpact} pts recovered)</span></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No checks improved.</p>}</div>
-                <div><h3 className="text-sm font-semibold text-rose-800">Regressed checks ({pointsImpact.regressed.length})</h3>{pointsImpact.regressed.length ? <ul className="mt-2 space-y-2 text-sm text-slate-600">{pointsImpact.regressed.map((item) => <li key={item.code}>− {item.title} <span className="text-xs text-slate-400">({item.pointsImpact} pts at risk)</span></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No checks regressed.</p>}</div>
-              </div>
-              <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">This is a deterministic comparison against Roviq’s current content-readiness rubric, not a hiring prediction. Keep only edits that are accurate and supported by your experience. Save separately when you are satisfied.</p>
-            </div>}
-          </section>}
-
-          {hasDraft && resume && <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6" aria-label="Job description matching">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Role relevance · M2.3</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight">Match against a job description</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Paste the job description to compare its recognized requirements with your resume. Direct skills and evidence found in other sections are shown separately.</p>
-            </div>
-            <label className="mt-5 block text-sm font-semibold" htmlFor="job-description">Job description
-              <textarea id="job-description" rows={8} value={jobDescription} onChange={(event) => { setJobDescription(event.target.value); setJobMatch(null); setPointsImpact(null); }} placeholder="Paste the full job description here…" className="mt-2 w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm leading-6 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
-            </label>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-slate-500">At least 80 characters. Matching runs locally with a curated skills catalog.</p>
-              <button type="button" onClick={() => {
-                try {
-                  const edited = getEditedResume();
-                  setJobMatch(matchResumeToJobDescription(edited, jobDescription));
-                  setError('');
-                } catch (cause) {
-                  setError(cause instanceof Error ? cause.message : 'Could not compare this job description.');
-                }
-              }} disabled={jobDescription.trim().length < 80} className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">Run JD match</button>
-            </div>
-            {jobMatch && <div className="mt-6 border-t border-slate-100 pt-5">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">JD coverage score</p><p className="mt-1 text-4xl font-semibold tracking-tight text-slate-950">{jobMatch.score}<span className="text-lg text-slate-400">/100</span></p><p className="mt-1 text-sm capitalize text-slate-500">{jobMatch.band} coverage · catalog v{jobMatch.version}</p></div>
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl bg-emerald-50 px-3 py-2"><strong className="block text-lg text-emerald-700">{jobMatch.counts.matched}</strong><span className="text-emerald-700">Matched</span></div>
-                  <div className="rounded-xl bg-amber-50 px-3 py-2"><strong className="block text-lg text-amber-700">{jobMatch.counts.partial}</strong><span className="text-amber-700">Partial</span></div>
-                  <div className="rounded-xl bg-rose-50 px-3 py-2"><strong className="block text-lg text-rose-700">{jobMatch.counts.missing}</strong><span className="text-rose-700">Missing</span></div>
-                </div>
-              </div>
-              {jobMatch.requirements.length === 0 ? <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">No terms from the current curated catalog were found in this description. This is not a 0% candidate-fit result; the catalog may not cover this role.</p> : <div className="mt-5 space-y-3">
-                {jobMatch.requirements.map((item) => <article key={item.term} className="rounded-2xl border border-slate-200 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">{item.term}</h3><p className="mt-1 text-xs text-slate-500">{item.category} · {item.priority}</p></div><span className={"rounded-full px-3 py-1 text-xs font-semibold capitalize " + (item.status === 'matched' ? 'bg-emerald-100 text-emerald-800' : item.status === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')}>{item.status}</span></div>
-                  {item.evidence.length > 0 && <p className="mt-2 text-xs text-slate-500">Resume evidence: {item.evidence.join(', ')}</p>}
-                </article>)}
-              </div>}
-              <details className="mt-4 rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-semibold">How to interpret this report</summary><ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-5 text-slate-500">{jobMatch.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul></details>
-              <p className="mt-3 text-xs text-slate-400">Run the comparison again after editing your resume to refresh its evidence.</p>
-            </div>}
-          </section>}
-
-          {hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2><p className="mt-1 text-xs text-slate-500">{activeResumeId && savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId ? 'Job-specific variant · edits are isolated from the master' : activeResumeId ? 'Master resume · canonical source for job-specific variants' : 'Unsaved draft'}</p></div>
-              <button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : activeResumeId ? 'Save changes' : 'Confirm & save resume'}</button>
-            </div>
-
-            {activeResumeId && !savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId && <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-slate-900">Master resume</p><p className="mt-1 text-xs text-slate-600">Create a separate copy for a role or employer. The master remains unchanged.</p></div><button type="button" disabled={busy} onClick={createResumeVariant} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">Create job-specific variant</button></div></div>}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Contact details</h3><span className="text-xs text-slate-400">Name: {confidence.name ?? 'review'} · Email: {confidence.email ?? 'review'}</span></div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="text-sm font-medium">Full name<input value={resume.basics.name} onChange={(event) => updateBasics('name', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
-                <label className="text-sm font-medium">Email<input type="email" value={resume.basics.email} onChange={(event) => updateBasics('email', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
-                <label className="text-sm font-medium">Phone<input value={resume.basics.phone} onChange={(event) => updateBasics('phone', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
-                <label className="text-sm font-medium">Location<input value={resume.basics.location} onChange={(event) => updateBasics('location', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
-              </div>
-              <label className="mt-4 block text-sm font-medium">Links <span className="font-normal text-slate-400">(one per line)</span><textarea rows={3} value={resume.basics.links.join('\n')} onChange={(event) => updateLinks(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-mono text-sm font-normal outline-none focus:border-indigo-500" /></label>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <h3 className="font-semibold">Professional summary</h3>
-              <textarea rows={5} value={resume.summary} onChange={(event) => { setJobMatch(null); setPointsImpact(null); setResume((current) => current ? { ...current, summary: event.target.value } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm leading-6 outline-none focus:border-indigo-500" placeholder="Write a concise professional summary…" />
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <h3 className="font-semibold">Skills</h3>
-              <p className="mt-1 text-xs text-slate-500">Separate skills with commas.</p>
-              <textarea rows={3} value={resume.skills.join(', ')} onChange={(event) => { setJobMatch(null); setPointsImpact(null); setResume((current) => current ? { ...current, skills: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Work history & other sections</h3><p className="mt-1 text-sm leading-6 text-slate-500">Edit each entry as a form. Your original extracted content stays available in the advanced editor.</p></div><span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Structured editor</span></div>
-              <div className="mt-5 space-y-5">
-                {SECTION_KEYS.map((key) => {
-                  let entries: Record<string, unknown>[] = [];
-                  try { entries = JSON.parse(sectionDrafts[key]) as Record<string, unknown>[]; } catch { /* Advanced JSON editor can repair malformed input. */ }
-                  return <section key={key} className="border-t border-slate-100 pt-4 first:border-0 first:pt-0">
-                    <div className="flex items-center justify-between gap-3"><h4 className="text-sm font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')} <span className="text-xs font-normal text-slate-400">({entries.length})</span></h4><button type="button" onClick={() => addSectionItem(key)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Add entry</button></div>
-                    {entries.length ? <div className="mt-3 space-y-3">{entries.map((entry, index) => <div key={index} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                      <div className="mb-3 flex items-center justify-between"><p className="text-xs font-semibold text-slate-500">Entry {index + 1}</p><button type="button" onClick={() => removeSectionItem(key, index)} className="text-xs font-medium text-rose-600 hover:text-rose-800">Remove</button></div>
-                      <div className="grid gap-3 sm:grid-cols-2">{Object.entries(entry).map(([field, value]) => <label key={field} className="min-w-0 text-xs font-semibold capitalize text-slate-600">{field.replace(/([A-Z])/g, ' $1')}
-                        {typeof value === 'boolean' ? <select value={String(value)} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"><option value="true">Yes</option><option value="false">No</option></select> : typeof value === 'object' && value !== null ? <textarea rows={2} value={JSON.stringify(value)} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /> : <input value={String(value ?? '')} type={typeof value === 'number' ? 'number' : 'text'} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" />}
-                      </label>)}</div>
-                    </div>)}</div> : <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">No entries yet. Add one to start building this section.</p>}
-                  </section>;
-                })}
-              </div>
-              <details className="mt-5 rounded-xl border border-dashed border-slate-300 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-600">Advanced JSON editor</summary><p className="mt-2 text-xs text-slate-500">Use this for fields not covered by the form. Each section must remain a JSON array of objects.</p><div className="mt-3 space-y-3">{SECTION_KEYS.map((key) => <label key={key} className="block text-xs font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')}<textarea spellCheck={false} rows={5} value={sectionDrafts[key]} onChange={(event) => updateSectionDraft(key, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs font-normal" /></label>)}</div></details>
-            </div>
-
-            <div className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">Live preview</p><h3 className="mt-1 text-lg font-bold text-slate-900">{resume.basics.name || 'Your name'}</h3></div><span className="text-[10px] font-medium text-slate-400">Updates as you edit</span></div>
-              <p className="mt-1 text-xs text-slate-500">{[resume.basics.email, resume.basics.phone, resume.basics.location].filter(Boolean).join(' · ')}</p>
-              {resume.basics.links.length > 0 && <p className="mt-1 break-words text-xs text-indigo-700">{resume.basics.links.join(' · ')}</p>}
-              {resume.summary && <div className="mt-4 border-t border-slate-200 pt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Summary</h4><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-700">{resume.summary}</p></div>}
-              {resume.skills.length > 0 && <div className="mt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Skills</h4><p className="mt-1 text-xs leading-5 text-slate-700">{resume.skills.join(' · ')}</p></div>}
-              {SECTION_KEYS.map((key) => { let items: Record<string, unknown>[] = []; try { items = JSON.parse(sectionDrafts[key]) as Record<string, unknown>[]; } catch { /* Invalid drafts are shown in the editor. */ } return items.length ? <div key={key} className="mt-3 border-t border-slate-100 pt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{key.replace(/([A-Z])/g, ' $1')}</h4><div className="mt-2 space-y-2">{items.map((item, index) => <div key={index}><p className="text-xs font-semibold text-slate-800">{String(item.role ?? item.degree ?? item.name ?? item.title ?? item.position ?? '')}</p><p className="text-xs text-slate-600">{[item.company, item.institution, item.issuer, item.location, item.startDate, item.endDate].filter(Boolean).map(String).join(' · ')}</p>{item.description ? <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{String(item.description)}</p> : null}</div>)}</div></div> : null; })}
-            </div>
-            {(() => { try { return <ResumeExportPanel resume={getEditedResume()} />; } catch { return <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Fix invalid section JSON before exporting this draft.</p>; } })()}
-            {warnings.length > 0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5"><p className="text-sm font-semibold text-amber-900">Review notes</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
-            {unassignedBlocks.length > 0 && <details className="rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-semibold">Unclassified content ({unassignedBlocks.length} blocks)</summary><div className="mt-4 space-y-3">{unassignedBlocks.map((block) => <p key={block.blockId} className="border-l-2 border-slate-200 pl-3 text-sm leading-6 text-slate-600">{block.text}</p>)}</div></details>}
-            {sourceFile && <p className="text-xs text-slate-500">Original file stored privately: {sourceFile.name}</p>}
-            <div className="flex justify-end"><button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : 'Confirm & save resume'}</button></div>
-          </section>}
-        </section>
-
-        <aside className="space-y-4 lg:pt-2">
-          <div className="rounded-3xl bg-slate-950 p-6 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">Your workspace</p>
-            <h2 className="mt-3 text-2xl font-semibold">{savedResumes.length} saved {savedResumes.length === 1 ? 'resume' : 'resumes'}</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-400">Your drafts are private to your account. Open one to continue editing.</p>
-          </div>
-          <div className="rounded-3xl border border-slate-200 bg-white p-5">
-            <h2 className="font-semibold">Saved resumes</h2>
-            {savedResumes.length ? <ul className="mt-4 space-y-2">{savedResumes.map((item) => <li key={item.id} className="rounded-xl border border-slate-100 p-3">
-              <button type="button" disabled={busy} onClick={() => openSavedResume(item.id)} className="block w-full text-left"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{item.parentResumeId ? 'VARIANT' : 'MASTER'}</span><span className="mt-1 block text-xs text-slate-400">Updated {new Date(item.updatedAt ?? '').toLocaleDateString()}</span></button>
-              <button type="button" disabled={busy} onClick={() => deleteResume(item.id)} className="mt-2 text-xs text-rose-600 hover:text-rose-800">Delete</button>
-            </li>)}</ul> : <p className="mt-3 text-sm leading-6 text-slate-500">No saved resumes yet. Upload a file to create your first draft.</p>}
-          </div>
-          {activeResumeId && <div className="rounded-3xl border border-slate-200 bg-white p-5">
-            <h2 className="font-semibold">Version history</h2>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Every save creates a snapshot. Restoring an older version adds a new version; it never deletes later history.</p>
-            {resumeVersions.length ? <ol className="mt-4 space-y-3">{resumeVersions.map((item) => <li key={item.id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0">
-              <div><p className="text-sm font-medium">Version {item.version}</p><p className="text-xs text-slate-400">{new Date(item.createdAt).toLocaleString()}</p></div>
-              <button type="button" disabled={busy || item.version === resumeVersions[0]?.version} onClick={() => restoreResumeVersion(item.id)} className="shrink-0 text-xs font-semibold text-indigo-600 hover:text-indigo-800 disabled:opacity-40">Restore</button>
-            </li>)}</ol> : <p className="mt-3 text-sm text-slate-500">No saved snapshots yet.</p>}
-          </div>}
-          <div className="rounded-3xl border border-slate-200 bg-white p-5">
-            <p className="text-sm font-semibold">Built on evidence</p>
-            <p className="mt-2 text-sm leading-6 text-slate-500">Roviq keeps uncertain content visible and does not invent employers, dates, qualifications or achievements.</p>
-          </div>
-          <p className="px-2 text-xs leading-5 text-slate-400">Original files are uploaded to a private Supabase Storage bucket. Resume data is stored in PostgreSQL.</p>
-        </aside>
-      </div>
+      <section className="closing-cta section-shell"><div><h2>Your next role is worth a<br/><em>clearer path.</em></h2><p>Find it, show your best work, and prepare for the conversations ahead.</p></div><a className="button button-lime" href="/workspace">Explore the 3-step flow <Arrow /></a><span className="cta-orbit"></span></section>
+      <footer className="site-footer"><a href="/" className="brand brand-footer"><span className="brand-mark">r</span><span>roviq</span></a><span>Clearer careers. Honest progress.</span><div><a href="/design-system">Design system</a><a href="/workspace">Workspace</a></div><small>© {new Date().getFullYear()} Roviq</small></footer>
     </main>
   );
 }

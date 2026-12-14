@@ -47,16 +47,34 @@ export async function POST(request: Request) {
       data: new Uint8Array(await candidate.arrayBuffer()),
     });
 
+    // Normalize from reconstructed PDF lines, not raw PDF.js fragments.
+    // Raw fragments frequently split words and columns into unrelated tokens.
+    // Keep the original fragment IDs attached to every line for traceability.
+    const reconstructedBlocks = parsed.reconstruction?.pages.flatMap((page) =>
+      page.lines.map((line) => ({
+        id: line.id,
+        text: line.text,
+        kind: /^(summary|professional summary|profile|objective|skills|technical skills|core skills|key skills|technical competencies|experience|work experience|employment|professional experience|education|academic|certifications|certificates|projects|personal projects)\\s*:?$/i.test(line.text.trim())
+          ? 'heading' as const
+          : 'paragraph' as const,
+        readingOrder: line.readingOrder,
+        pageNumber: line.pageNumber,
+        sourceBlockIds: line.sourceBlockIds,
+      })),
+    );
     const normalized = normalizeResume({
       fileName: candidate.name,
-      blocks: parsed.pages.flatMap((page) => page.blocks.map((block) => ({
-        id: block.id,
-        text: block.text,
-        kind: block.kind,
-        readingOrder: block.readingOrder,
-        pageNumber: block.pageNumber,
-        ...(block.source?.hyperlinks ? { source: { hyperlinks: block.source.hyperlinks } } : {}),
-      }))),
+      blocks: reconstructedBlocks?.length
+        ? reconstructedBlocks
+        : parsed.pages.flatMap((page) => page.blocks.map((block) => ({
+            id: block.id,
+            text: block.text,
+            kind: block.kind,
+            readingOrder: block.readingOrder,
+            pageNumber: block.pageNumber,
+            sourceBlockIds: [block.id],
+            ...(block.source?.hyperlinks ? { source: { hyperlinks: block.source.hyperlinks } } : {}),
+          }))),
     });
 
     return NextResponse.json({
@@ -76,14 +94,38 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof DocumentParserError) {
+      if (error.code === 'PARSER_FAILURE') {
+        const cause = error.cause;
+        console.error('[resume-parser] PDF parser failure', {
+          code: error.code,
+          message: error.message,
+          causeName: cause instanceof Error ? cause.name : undefined,
+          causeMessage: cause instanceof Error ? cause.message : cause ? String(cause) : undefined,
+          causeStack: cause instanceof Error ? cause.stack : undefined,
+        });
+      }
+
       const status = error.code === 'FILE_TOO_LARGE' ? 413
         : error.code === 'UNSUPPORTED_DOCUMENT' ? 415
         : error.code === 'INVALID_PARSER_INPUT' ? 400
         : 422;
       return NextResponse.json({ error: error.message, code: error.code }, { status });
     }
+    // Keep implementation details in server logs while returning a safe,
+    // actionable message to the browser. This makes parser failures diagnosable.
+    console.error('[resume-parser] Unexpected extraction failure', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      cause: error instanceof Error && error.cause instanceof Error
+        ? { name: error.cause.name, message: error.cause.message, stack: error.cause.stack }
+        : undefined,
+    });
     return NextResponse.json(
-      { error: 'We could not process this document. Please check the file and try again.' },
+      {
+        error: 'We could not extract this PDF. Please try another PDF with selectable text. If the problem continues, share the server log with support.',
+        code: 'PARSER_FAILURE',
+      },
       { status: 500 },
     );
   }
