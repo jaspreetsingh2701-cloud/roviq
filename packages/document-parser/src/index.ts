@@ -1,5 +1,17 @@
 // Keep one public entry point so applications do not depend on internal file paths.
 export { DocxPackageReader } from './docx-package-reader.js';
+export { DocxStructureExtractor } from './docx-structure-extractor.js';
+export type {
+  DocxHyperlink,
+  DocxNumbering,
+  DocxParagraphStructure,
+  DocxRun,
+  DocxStructure,
+  DocxStructureBlock,
+  DocxTableCell,
+  DocxTableRow,
+  DocxTableStructure,
+} from './docx-structure-extractor.js';
 export type { DocxPackage, DocxPackageReaderOptions } from './docx-package-reader.js';
 export { DocumentParserError } from './errors.js';
 export type { DocumentParserErrorCode } from './errors.js';
