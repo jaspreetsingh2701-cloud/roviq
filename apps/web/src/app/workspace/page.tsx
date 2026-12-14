@@ -202,6 +202,7 @@ export default function HomePage() {
     setAtsXray(null);
     setJobMatch(null); setPointsImpact(null);
     setUnassignedBlocks([]);
+    void parseResume(next);
   }
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -254,14 +255,14 @@ export default function HomePage() {
     }
   }
 
-  async function parseResume() {
-    if (!file || busy) return;
+  async function parseResume(selectedFile: File) {
+    if (busy) return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
       const body = new FormData();
-      body.append('file', file);
+      body.append('file', selectedFile);
       const response = await fetch('/api/resume/parse', { method: 'POST', body });
       const payload = (await response.json()) as ParseResult & { error?: string };
       if (!response.ok) throw new Error(payload.error ?? 'Resume parsing failed.');
@@ -704,9 +705,9 @@ export default function HomePage() {
             <button type="button" onClick={() => inputRef.current?.click()} className="mt-5 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50">Browse files</button>
           </div>
 
-          {file && <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          {file && <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0"><p className="truncate text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-slate-500">{formatBytes(file.size)}</p></div>
-            <button type="button" disabled={busy} onClick={parseResume} className="rounded-xl bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Extracting…' : 'Extract resume'}</button>
+            <p role="status" className="shrink-0 text-sm font-medium text-slate-600">{busy ? 'Extracting resume…' : resume ? 'Extraction complete' : 'Ready to review'}</p>
           </div>}
 
           {error && <p role="alert" className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
