@@ -103,6 +103,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@roviq/document-parser':
+        specifier: workspace:*
+        version: link:../../packages/document-parser
       '@roviq/resume-schema':
         specifier: workspace:*
         version: link:../../packages/resume-schema

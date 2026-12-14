@@ -14,7 +14,8 @@
     "@roviq/resume-schema": "workspace:*",
     "next": "16.4.6",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react-dom": "^19.2.3",
+    "@roviq/document-parser": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.17",
