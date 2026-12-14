@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createResumeDocx, type ResumeTemplate } from '@roviq/document-parser/resume-docx-export';
 import type { Resume } from '@roviq/resume-schema';
 
@@ -26,6 +26,15 @@ export function ResumeExportPanel({ resume }: ResumeExportPanelProps) {
   const [template,setTemplate] = useState<ResumeTemplate>('classic');
   const [exporting,setExporting] = useState(false);
   const [error,setError] = useState('');
+  const entries = SECTIONS.flatMap(([key,label]) => {
+    const values = resume[key] as Record<string,unknown>[];
+    return values.length ? [{label,values}] : [];
+  });
+  const [zoom,setZoom] = useState(85);
+  const pageCount = useMemo(() => {
+    const textLength = [resume.basics.name, resume.basics.email, resume.basics.phone, resume.basics.location, resume.summary, ...resume.basics.links, ...resume.skills, ...entries.flatMap((group) => group.values.map(display))].join(' ').length;
+    return Math.max(1, Math.ceil(textLength / 2600));
+  }, [resume, entries]);
   async function downloadDocx() {
     if (exporting) return;
     setExporting(true); setError('');
@@ -39,10 +48,7 @@ export function ResumeExportPanel({ resume }: ResumeExportPanelProps) {
     } catch { setError('The DOCX file could not be generated. Please try again.'); }
     finally { setExporting(false); }
   }
-  const entries = SECTIONS.flatMap(([key,label]) => {
-    const values = resume[key] as Record<string,unknown>[];
-    return values.length ? [{label,values}] : [];
-  });
+
   return <section className="export-workspace" aria-label="Resume templates and export">
     <div className="export-heading"><div><p className="workspace-eyebrow">FINAL STEP</p><h2>Make it presentation-ready</h2><p>Choose a layout, review the page preview, then download your file.</p></div><span className="export-ats-tag">ATS-conscious layouts</span></div>
     <div className="export-layout">
