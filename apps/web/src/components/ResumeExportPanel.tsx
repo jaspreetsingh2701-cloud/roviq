@@ -44,7 +44,9 @@ export function ResumeExportPanel({ resume }: ResumeExportPanelProps) {
     setError('');
     try {
       const bytes = await createResumeDocx(resume, template);
-      const blob = new Blob([new Uint8Array(bytes).buffer], {
+      const buffer = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(buffer).set(bytes);
+      const blob = new Blob([buffer], {
         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       });
       const url = URL.createObjectURL(blob);
