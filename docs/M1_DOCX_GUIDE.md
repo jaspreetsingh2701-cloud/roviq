@@ -1,6 +1,6 @@
 # M1.3 — DOCX Parser Guide
 
-**Status:** M1.3.1 package reader, M1.3.2 structure extraction, M1.3.3a OOXML semantic projection, and M1.3.3b Mammoth reconciliation implemented; CI validation pending  
+**Status:** M1.3.1 package reader, M1.3.2 structure extraction, M1.3.3a OOXML semantic projection, and M1.3.3b Mammoth reconciliation complete (PR #22 merged; CI and local checks passed); M1.3.4 resume-style fixture coverage in progress  
 **Package:** `@roviq/document-parser`  
 **Milestone:** M1 — Resume Parsing
 
@@ -154,7 +154,17 @@ Run the focused suite with:
 pnpm --filter @roviq/document-parser test
 ```
 
-## 11. Planned implementation sequence
+## 11. M1.3.4 — Resume-style fixture coverage
+
+`test/docx-resume-fixtures.test.ts` generates a synthetic resume DOCX in memory. It exercises heading styles, summary paragraphs, an experience table, bullet skills, hyperlink relationships, semantic projection, and Mammoth conversion. The fixture contains fictional content and no external document assets.
+
+Run the focused suite with:
+
+```bash
+pnpm --filter @roviq/document-parser test
+```
+
+## 12. Planned implementation sequence
 
 1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors. (Complete; PR #17.)
 2. **M1.3.2 — Structure extraction:** paragraphs, runs, tables, styles, numbering, and relationship metadata in source order. (Complete; PR #19.)
