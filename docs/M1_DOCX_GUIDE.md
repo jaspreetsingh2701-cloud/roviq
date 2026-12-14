@@ -1,6 +1,6 @@
 # M1.3 — DOCX Parser Guide
 
-**Status:** M1.3.1 package reader, M1.3.2 structure extraction, and M1.3.3a OOXML semantic projection implemented; CI validation pending  
+**Status:** M1.3.1 package reader, M1.3.2 structure extraction, and M1.3.3a OOXML semantic projection complete; M1.3.4 edge-case coverage expanded in this PR; CI validation pending  
 **Package:** `@roviq/document-parser`  
 **Milestone:** M1 — Resume Parsing
 
@@ -136,13 +136,23 @@ Run the focused tests with:
 pnpm --filter @roviq/document-parser test
 ```
 
-## 10. Planned implementation sequence
+## 10. M1.3.4 — Edge-case and malformed-input coverage
+
+The generated fixtures in `test/docx-edge-cases.test.ts` cover invalid UTF-8 in optional XML, malformed relationship XML, nested tables mixed with paragraphs inside a table cell, and preservation of tabs and line breaks. These tests complement the package-reader tests for invalid ZIP/XML, prohibited DTD/entity declarations, missing required parts, archive/entry/expansion/XML-part limits, and the structure-extractor tests for headings, lists, hyperlinks, tables, and source order.
+
+Run the focused suite with:
+
+```bash
+pnpm --filter @roviq/document-parser test
+```
+
+## 11. Planned implementation sequence
 
 1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors. (Complete; PR #17.)
 2. **M1.3.2 — Structure extraction:** paragraphs, runs, tables, styles, numbering, and relationship metadata in source order. (Complete; PR #19.)
-3. **M1.3.3a — Semantic projection:** source-backed OOXML paragraph and table semantics mapped into stable semantic blocks. (This PR.)
+3. **M1.3.3a — Semantic projection:** source-backed OOXML paragraph and table semantics mapped into stable semantic blocks. (Complete; PR #20.)
 4. **M1.3.3b — Mammoth reconciliation:** conversion messages and HTML semantics compared with raw OOXML evidence.
-5. **M1.3.4 — Fixtures and edge cases:** generated DOCX fixtures for headings, paragraphs, lists, tables, hyperlinks, headers/footers, malformed packages, and resource limits.
+5. **M1.3.4 — Fixtures and edge cases:** generated DOCX fixtures for headings, paragraphs, lists, tables, hyperlinks, nested tables, malformed packages, and resource limits.
 6. **M1.3.5 — Registry integration:** register PDF and DOCX parsers together and verify format dispatch.
 
 The dependency versions and lockfile must be updated together using pnpm; CI must continue to use the frozen lockfile. Do not hand-edit dependency resolution data.
