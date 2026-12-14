@@ -261,6 +261,7 @@ export class DocxStructureExtractor {
 
     const table = (node: XmlNode, sourceElement: string): DocxTableStructure => {
       readingOrder += 1;
+      const currentReadingOrder = readingOrder;
       tableId += 1;
       const currentTableId = tableId;
       const rows = children(node, 'tr').map((row, rowIndex) => ({
@@ -291,7 +292,7 @@ export class DocxStructureExtractor {
         id: `docx-t-${currentTableId}`,
         sourcePart: 'word/document.xml',
         sourceElement,
-        readingOrder,
+        readingOrder: currentReadingOrder,
         rows,
       };
     };
