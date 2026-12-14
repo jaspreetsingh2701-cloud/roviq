@@ -20,8 +20,15 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 4. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures. **Complete.**
 5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction. **First-pass section mapping delivered in PR #27; broader fixture coverage remains.**
 6. **M1.5 — Authentication and persistence:** Supabase Auth token verification, ownership-aware resume CRUD, PostgreSQL persistence, and private Storage policies. **Complete (PR #28 merged).**
-7. **M1.6 — Editable resume review:** authenticated upload, extraction, editable fields, confirmation, private file storage, and saved-resume lifecycle. **In review (PR #29).**
+7. **M1.6 — Editable resume review:** authenticated upload, extraction, editable fields, confirmation, private file storage, and saved-resume lifecycle. **Complete (PR #29 merged).**
 8. **M1.7 — Review quality:** section-specific editing controls, source-to-field highlighting, validation feedback, and broader extraction fixtures. **Planned.**
+
+## M2 Delivery Sequence
+
+1. **M2.1 — ATS readiness engine:** deterministic 100-point content rubric, dimension breakdown, actionable findings and evidence paths. **In progress (PR #30).**
+2. **M2.2 — ATS X-Ray:** parser/layout diagnostics for reading order, columns, tables, headers/footers and extraction confidence. **Planned.**
+3. **M2.3 — Job-description match:** extract requirements and compare them against resume evidence with explicit matched, partial and missing terms. **Planned.**
+4. **M2.4 — Points Impact:** preview how truthful, user-approved edits change the report; never fabricate qualifications or metrics. **Planned.**
 
 ## Dependency and Security Maintenance
 
