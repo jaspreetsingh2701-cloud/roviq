@@ -21,6 +21,14 @@ export interface DocxDocumentParserOptions {
   readonly maxConversionBytes?: number;
 }
 
+function countTables(blocks: readonly DocxSemanticBlock[]): number {
+  return blocks.reduce((total, block) => {
+    if (block.type !== 'table') return total;
+    const nestedTables = block.rows.reduce((rowTotal, row) => rowTotal + row.cells.reduce((cellTotal, cell) => cellTotal + countTables(cell.blocks), 0), 0);
+    return total + 1 + nestedTables;
+  }, 0);
+}
+
 function flattenSemanticBlocks(
   blocks: readonly DocxSemanticBlock[],
   output: ExtractedTextBlock[],
@@ -145,6 +153,11 @@ export class DocxDocumentParser implements DocumentParser {
         text,
         blocks,
       }],
+      layout: {
+        tables: countTables(semanticBlocks),
+        headers: packageData.entryNames.filter((name) => name.startsWith('word/header') && name.endsWith('.xml')).length,
+        footers: packageData.entryNames.filter((name) => name.startsWith('word/footer') && name.endsWith('.xml')).length,
+      },
       parser: { name: this.name, version: this.version },
       warnings,
     };

@@ -1,3 +1,5 @@
+export { analyzeAtsXray } from './ats-xray.js';
+export type { AtsXrayDiagnostic, AtsXrayReport, AtsXrayStatus } from './ats-xray.js';
 // Keep one public entry point so applications do not depend on internal file paths.
 export { DocxDocumentParser } from './docx-document-parser.js';
 export type { DocxDocumentParserOptions } from './docx-document-parser.js';

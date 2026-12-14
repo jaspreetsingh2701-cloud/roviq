@@ -105,6 +105,11 @@ export interface ParsedDocument {
   readonly pages: readonly ExtractedPage[];
   // Optional so future format adapters can expose their own reconstruction strategy.
   readonly reconstruction?: TextReconstruction;
+  readonly layout?: {
+    readonly tables: number;
+    readonly headers: number;
+    readonly footers: number;
+  };
   readonly parser: {
     readonly name: string;
     readonly version: string;
