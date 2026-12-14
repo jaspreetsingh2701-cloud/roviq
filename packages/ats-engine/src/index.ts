@@ -157,8 +157,34 @@ export function analyzeResume(resume: Resume): AtsAnalysis {
   const hasPlaceholders = PLACEHOLDER_PATTERN.test(allContent);
   const hasDuplicateSkills = uniqueSkills.size !== skills.length;
   checks.push(
-    createCheck('quality.placeholders', 'Content quality', 3, !hasPlaceholders, 'Remove placeholder text', 'Placeholder wording was found in the resume content.', 'Replace template placeholders with accurate details or remove them.', ['summary', 'skills', 'experience', 'education', 'projects', 'certifications']),
-    createCheck('quality.duplicate-skills', 'Content quality', 2, !hasDuplicateSkills, 'Remove duplicate skills', 'The skills list contains repeated entries.', 'Keep one consistent entry for each skill.', ['skills']),
+    createCheck(
+      'quality.placeholders',
+      'Content quality',
+      3,
+      Boolean(allContent.trim()) && !hasPlaceholders,
+      hasPlaceholders ? 'Remove placeholder text' : 'Add resume content',
+      hasPlaceholders
+        ? 'Placeholder wording was found in the resume content.'
+        : 'Placeholder quality cannot be assessed until resume content is provided.',
+      hasPlaceholders
+        ? 'Replace template placeholders with accurate details or remove them.'
+        : 'Add accurate resume content before evaluating it for placeholders.',
+      ['summary', 'skills', 'experience', 'education', 'projects', 'certifications'],
+    ),
+    createCheck(
+      'quality.duplicate-skills',
+      'Content quality',
+      2,
+      skills.length > 0 && !hasDuplicateSkills,
+      hasDuplicateSkills ? 'Remove duplicate skills' : 'Add skills before quality review',
+      hasDuplicateSkills
+        ? 'The skills list contains repeated entries.'
+        : 'Duplicate-skill quality cannot be assessed because no skills were provided.',
+      hasDuplicateSkills
+        ? 'Keep one consistent entry for each skill.'
+        : 'Add relevant skills before evaluating the list for duplicates.',
+      ['skills'],
+    ),
   );
 
   const dimensions = new Map<string, AtsScoreDimension>();
