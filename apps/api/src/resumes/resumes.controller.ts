@@ -32,6 +32,23 @@ export class ResumesController {
     return this.resumesService.findAll(request.user.id);
   }
 
+  @Get(':id/versions')
+  findVersions(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.resumesService.findVersions(request.user.id, id);
+  }
+
+  @Post(':id/versions/:versionId/restore')
+  restoreVersion(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('versionId', new ParseUUIDPipe()) versionId: string,
+  ) {
+    return this.resumesService.restoreVersion(request.user.id, id, versionId);
+  }
+
   @Get(':id')
   findOne(
     @Req() request: AuthenticatedRequest,
