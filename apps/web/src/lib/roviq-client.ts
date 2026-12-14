@@ -166,7 +166,7 @@ export async function deleteStoredResumeFile(
   session: AuthSession,
 ): Promise<void> {
   const config = getSupabaseConfig();
-  await fetch(`${config.url}/storage/v1/object/resume-files`, {
+  const response = await fetch(`${config.url}/storage/v1/object/resume-files`, {
     method: 'DELETE',
     headers: {
       apikey: config.anonKey,
@@ -175,4 +175,8 @@ export async function deleteStoredResumeFile(
     },
     body: JSON.stringify({ prefixes: [path] }),
   });
+
+  if (!response.ok) {
+    throw new Error('The original resume file could not be deleted from private storage.');
+  }
 }
