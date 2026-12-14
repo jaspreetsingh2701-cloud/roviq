@@ -50,7 +50,7 @@ The remaining steps install dependencies and run lint, type checking, tests, and
 
 ### What this protects against — and what it does not
 
-The read-only token limits what a compromised step can do to the GitHub repository through that token. For example, it should not be able to push a commit, change repository files, or publish a release using this token's permissions.
+The read-only token limits what a compromised step can do to the GitHub repository through that token's permissions. For example, it should not be able to push a commit, change repository files, or publish a release using this token's permissions.
 
 It does **not** make the runner a sealed environment:
 
@@ -119,6 +119,36 @@ Before approving a change to `.github/workflows/**`:
 ## Dependency update policy
 
 Dependabot is configured to propose weekly updates for workspace dependencies and GitHub Actions. Review each update and its lockfile/workflow diff before merging. Do not enable automatic merging for dependency or workflow updates without a separate review policy.
+
+### Dependency remediation record — December 2026
+
+The dependency remediation on `security/dependency-audit-remediation` made these direct dependency changes:
+
+- Next.js: `16.4.2` → `16.4.6`.
+- Zod: `3.25.76` → `4.6.6`; shared schemas were updated to use the Zod 4 `z.record(keySchema, valueSchema)` signature.
+- Prisma CLI and client remain at `6.19.3`; no Prisma major-version migration was performed.
+
+The root pnpm overrides pin these transitive dependencies:
+
+| Override | Purpose |
+|---|---|
+| `deepmerge-ts: 8.0.0` | Resolve the patched version in Prisma's configuration dependency tree. |
+| `effect: 3.22.1` | Resolve the patched version in Prisma's configuration dependency tree. |
+| `glob: 14.0.8` | Resolve a patched glob version across the workspace dependency tree. |
+| `glob>minimatch: 11.0.13` | Use a patched minimatch beneath glob. |
+| `test-exclude>minimatch: 11.0.13` | Use a patched minimatch beneath Jest's test-exclude dependency. |
+
+Keep overrides as narrow as practical. Before changing one, inspect the dependency path and declared range, check runtime support and release notes, and test the consumers. Do not apply broad major-version overrides or indiscriminate `@latest` upgrades just to silence an audit warning. Remove an override when upstream dependencies resolve to a safe version without it.
+
+Validation reported for this remediation:
+
+- `pnpm audit`: no known vulnerabilities found.
+- `pnpm audit --prod`: no known vulnerabilities found.
+- `pnpm check`: lint, typecheck, tests, and builds passed.
+
+These are results for the lockfile at the time of validation, not a permanent guarantee. Rerun the audits after dependency or lockfile changes. A clean dependency audit does not prove that application code is free of security defects.
+
+The CI workflow runs `pnpm audit --prod` as a blocking check. The full `pnpm audit` remains part of the local dependency-update checklist so development and test dependencies are reviewed too.
 
 ## Known limitations
 

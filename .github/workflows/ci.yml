@@ -47,6 +47,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Fail CI if a production dependency has a known published advisory.
+      - name: Audit production dependencies
+        run: pnpm audit --prod
+
       # Runs lint, typecheck, tests, and production builds across the workspace.
       - name: Run quality checks
         run: pnpm check

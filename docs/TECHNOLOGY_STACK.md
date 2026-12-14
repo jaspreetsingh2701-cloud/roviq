@@ -5,12 +5,12 @@ V1 stack. Keep dependencies replaceable and infrastructure lean.
 | Area | Technology | Purpose |
 |---|---|---|
 | Monorepo | pnpm workspaces + Turborepo | Dependency and task orchestration |
-| Web app | Next.js + TypeScript | UI and routing |
+| Web app | Next.js 16.4.6 + TypeScript | UI and routing |
 | UI | Tailwind CSS + shadcn/ui | Accessible interface |
 | Client state | Zustand | Builder/editor state |
-| Forms | React Hook Form + Zod | Forms and validation |
+| Forms | React Hook Form + Zod 4.6.6 | Forms and validation |
 | API | NestJS + TypeScript | Backend modules and business logic |
-| Database | Supabase PostgreSQL + Prisma | Structured application data |
+| Database | Supabase PostgreSQL + Prisma 6.19.3 | Structured application data |
 | Authentication | Supabase Auth | Identity and sessions |
 | File storage | Supabase Storage (private buckets) | Original PDF/DOCX and exports |
 | PDF parsing | PDF.js | Text, coordinates, and page extraction |
@@ -71,5 +71,17 @@ Current dependencies from the workspace manifests. Links open each package on np
 | [jest-environment-jsdom](https://www.npmjs.com/package/jest-environment-jsdom) | Provide a browser-like environment for UI tests. |
 
 **Planned, not installed yet:** [mammoth](https://www.npmjs.com/package/mammoth) is planned for M1.3.3, where semantic HTML conversion will be reconciled with raw OOXML evidence. It is not yet a workspace dependency.
+
+## Dependency security overrides
+
+The root `package.json` currently pins these transitive dependency versions through pnpm overrides:
+
+- `deepmerge-ts`: `8.0.0`
+- `effect`: `3.22.1`
+- `glob`: `14.0.8`
+- `glob>minimatch`: `11.0.13`
+- `test-exclude>minimatch`: `11.0.13`
+
+See [SECURITY.md](./SECURITY.md) and [DEPENDENCY_AUDIT_GUIDE.md](./DEPENDENCY_AUDIT_GUIDE.md) for rationale, policy, and validation commands.
 
 Keep this inventory aligned with the workspace `package.json` files; proposed stack items are not necessarily installed dependencies.
