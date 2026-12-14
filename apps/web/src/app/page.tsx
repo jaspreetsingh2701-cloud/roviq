@@ -326,9 +326,11 @@ export default function HomePage() {
     let uploadedPath: string | null = null;
     try {
       const edited = getEditedResume();
-      const title = edited.basics.name.trim()
-        ? `${edited.basics.name.trim()} — Resume`
-        : fileName || activeTitle || 'Untitled resume';
+      const title = activeResumeId
+        ? activeTitle || fileName || 'Untitled resume'
+        : edited.basics.name.trim()
+          ? `${edited.basics.name.trim()} — Resume`
+          : fileName || 'Untitled resume';
       const content = {
         resume: edited,
         sourceFile,
