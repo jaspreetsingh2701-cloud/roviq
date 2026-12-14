@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { HealthController } from './health.controller';
+import { ResumesModule } from './resumes/resumes.module';
 
-// The root module is intentionally minimal in M0. Feature modules will be registered
-// here as parsing, analysis, identity, and persistence capabilities are introduced.
-@Module({ controllers: [HealthController] })
+// Feature modules own their controllers and providers as the API grows.
+@Module({
+  imports: [ResumesModule],
+  controllers: [HealthController],
+})
 export class AppModule {}

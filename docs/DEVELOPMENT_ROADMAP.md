@@ -17,18 +17,10 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 1. **M1.1 — Parser foundation:** shared parser contracts, typed errors, format registry, and contract tests. **Complete.**
 2. **M1.2 — PDF extraction:** selectable text, page metadata, raw reading order, coordinates, and PDF fixtures. **Complete.**
 3. **M1.2.1 — PDF text reconstruction:** geometry-based line grouping, source-block provenance, and uncertainty warnings. **Complete (PR #14 merged).**
-4. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures. **In progress.**
-   - **M1.3.1:** bounded DOCX package reader and safe XML validation. **Complete (PR #17; CI passing).**
-   - **M1.3.2:** paragraph, run, table, style, numbering, and relationship extraction. **Complete (PR #19 merged).**
-   - **M1.3.3a:** source-backed semantic projection from OOXML structure. **Complete (M1.3.3a).**
-   - **M1.3.3b:** Mammoth HTML conversion and reconciliation against source OOXML. **Complete (PR #22 merged; CI and local checks passed).**
-   - **M1.3.4:** generated resume-style DOCX fixtures covering headings, summary text, experience tables, lists, hyperlinks, semantic mapping, and Mammoth conversion. **Complete (PR #23 merged; CI passing).**
-   - **M1.3.5:** DOCX adapter, shared `ParsedDocument` mapping, source provenance, and PDF/DOCX registry dispatch. **Complete (PR #24 merged).**
-5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction. **Foundation and first-pass section mappers delivered in PR #27; broader fixture coverage remains.**
-6. **M1.5 — Upload and storage:** secure file intake, private source storage, ownership checks, and cleanup.
-7. **M1.6 — Extraction review:** user correction, confirmation, and end-to-end upload-to-review tests.
-
-The sequence separates raw extraction, text reconstruction, normalization, storage, and UI so each transformation can be validated with local fixtures before external infrastructure is introduced. An early UI vertical slice is being delivered in parallel: browser upload → server-side PDF/DOCX parsing → normalization preview. It does not persist files or resume drafts.
+4. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures. **Complete.**
+5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction. **First-pass section mapping delivered in PR #27; broader fixture coverage remains.**
+6. **M1.5 — Authentication and persistence:** Supabase Auth token verification, ownership-aware resume CRUD, PostgreSQL persistence, and private Storage policies. **In review (PR #28).**
+7. **M1.6 — Upload and extraction review:** authenticated upload, parsing, user correction, confirmation, and end-to-end upload-to-review tests. **Next.**
 
 ## Dependency and Security Maintenance
 
@@ -36,6 +28,7 @@ The sequence separates raw extraction, text reconstruction, normalization, stora
 - **Ongoing:** run `pnpm audit` and `pnpm audit --prod` after dependency changes. CI blocks on the production audit; the full audit remains part of the dependency-update checklist. See [DEPENDENCY_AUDIT_GUIDE.md](./DEPENDENCY_AUDIT_GUIDE.md).
 
 ## Delivery Rules
+
 - Ship small, reviewable pull requests.
 - Keep CI green before starting the next phase.
 - Add tests with each parser capability and evaluation rule.

@@ -3,11 +3,22 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// PostgreSQL is the planned source of truth for structured application data.
+// PostgreSQL is the source of truth for structured application data.
 datasource db {
-  provider = "postgresql"
-  // Runtime connection string; hosted deployments may use a pooled connection URL.
-  url = env("DATABASE_URL")
-  // Optional direct connection for migrations and administrative operations.
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
+}
+
+model Resume {
+  id           String   @id @default(uuid()) @db.Uuid
+  ownerId      String   @db.Uuid
+  title        String   @db.VarChar(120)
+  status       String   @default("draft")
+  schemaVersion Int     @default(1)
+  content      Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([ownerId, updatedAt])
 }
