@@ -25,6 +25,29 @@ describe('ResumesService', () => {
     prisma.$transaction.mockImplementation((callback) => callback(tx));
   });
 
+  it('creates an independent variant copied from an owned master', async () => {
+    prisma.resume.findFirst.mockResolvedValue({ id: 'master-id', ownerId: 'user-123', parentResumeId: null, title: 'Master', status: 'draft', schemaVersion: 1, content: { resume: { summary: 'Original' } } });
+    tx.resume.create.mockResolvedValue({ id: 'variant-id', ownerId: 'user-123', parentResumeId: 'master-id', title: 'Frontend Lead — Acme', status: 'draft', schemaVersion: 1, content: { resume: { summary: 'Original' } } });
+    tx.resumeVersion.create.mockResolvedValue({});
+    const result = await service.createVariant('user-123', 'master-id', 'Frontend Lead — Acme');
+    expect(tx.resume.create).toHaveBeenCalledWith({ data: expect.objectContaining({ ownerId: 'user-123', parentResumeId: 'master-id', title: 'Frontend Lead — Acme', content: { resume: { summary: 'Original' } } }) });
+    expect(tx.resumeVersion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ resumeId: 'variant-id', version: 1 }) });
+    expect(result.id).toBe('variant-id');
+  });
+
+  it('rejects creating a variant from another variant', async () => {
+    prisma.resume.findFirst.mockResolvedValue({ id: 'variant-id', ownerId: 'user-123', parentResumeId: 'master-id' });
+    await expect(service.createVariant('user-123', 'variant-id', 'Nested')).rejects.toThrow('Create variants from the master resume');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('lists variants scoped to their master and owner', async () => {
+    prisma.resume.findFirst.mockResolvedValue({ id: 'master-id', ownerId: 'user-123', parentResumeId: null });
+    prisma.resume.findMany.mockResolvedValue([]);
+    await service.findVariants('user-123', 'master-id');
+    expect(prisma.resume.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { ownerId: 'user-123', parentResumeId: 'master-id' } }));
+  });
+
   it('scopes resume listing to the authenticated owner', async () => {
     prisma.resume.findMany.mockResolvedValue([]);
     await service.findAll('user-123');

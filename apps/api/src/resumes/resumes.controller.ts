@@ -32,6 +32,16 @@ export class ResumesController {
     return this.resumesService.findAll(request.user.id);
   }
 
+  @Post(':id/variants')
+  createVariant(@Req() request: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: CreateResumeDto) {
+    return this.resumesService.createVariant(request.user.id, id, body.title);
+  }
+
+  @Get(':id/variants')
+  findVariants(@Req() request: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.resumesService.findVariants(request.user.id, id);
+  }
+
   @Get(':id/versions')
   findVersions(
     @Req() request: AuthenticatedRequest,

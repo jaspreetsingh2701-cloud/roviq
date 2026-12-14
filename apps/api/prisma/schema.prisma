@@ -20,8 +20,12 @@ model Resume {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   versions     ResumeVersion[]
+  parentResumeId String?  @db.Uuid
+  parentResume   Resume?  @relation("ResumeVariants", fields: [parentResumeId], references: [id], onDelete: Cascade)
+  variants       Resume[] @relation("ResumeVariants")
 
   @@index([ownerId, updatedAt])
+  @@index([parentResumeId, updatedAt])
 }
 
 
