@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import { resumeSchema, type Resume } from '@roviq/resume-schema';
 import type { AtsXrayReport } from '@roviq/document-parser';
 import { ResumeExportPanel } from '@/components/ResumeExportPanel';
-import { GuestPreviewBanner } from '@/components/GuestPreviewBanner';
+import { WorkspaceSidebar } from '@/components/workspace/WorkspaceSidebar';
+import { WorkspacePageHeading } from '@/components/workspace/WorkspacePageHeading';
 import { readGuestResumes, writeGuestResumes } from '@/lib/guest-resume-storage';
 import {
   matchResumeToJobDescription,
@@ -708,35 +709,13 @@ export default function HomePage() {
   return (
     <main className="workspace-shell min-h-screen bg-[#F8F6ED] text-slate-900">
       <div className="roviq-app-shell">
-        <aside className="roviq-sidebar">
-          <a href="/" className="roviq-brand" aria-label="Roviq home"><span className="roviq-brand-mark">r.</span><span>roviq</span></a>
-          <div className="roviq-sidebar-label">WORKSPACE</div>
-          <nav className="roviq-nav" aria-label="Workspace navigation">
-            <button type="button" className={`roviq-nav-item ${currentStep === 0 ? 'is-active' : ''}`} onClick={() => setCurrentStep(0)}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</button>
-            <button type="button" className={`roviq-nav-item ${currentStep === 0 && hasDraft ? 'is-active' : ''}`} onClick={() => setCurrentStep(0)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Z"/><path d="M14 3.5V8h4M8 12h8M8 16h8"/></svg>Resume Builder</button>
-            <button type="button" className={`roviq-nav-item ${currentStep === 1 ? 'is-active' : ''}`} onClick={() => hasDraft && setCurrentStep(1)} disabled={!hasDraft}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6"/><path d="M16 7h3v3"/></svg>ATS Check</button>
-            <button type="button" className={`roviq-nav-item ${currentStep === 2 ? 'is-active' : ''}`} onClick={() => hasDraft && setCurrentStep(2)} disabled={!hasDraft}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/></svg>Tailor Resume</button>
-            <button type="button" className={`roviq-nav-item ${currentStep === 3 ? 'is-active' : ''}`} onClick={() => hasDraft && setCurrentStep(3)} disabled={!hasDraft}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>Templates</button>
-            <button type="button" className="roviq-nav-item" onClick={() => setNotice('Cover letter workspace will be available here soon.')}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Cover Letter</button>
-          </nav>
-          <div className="roviq-sidebar-bottom"><div className="roviq-sidebar-note"><span className="roviq-note-dot"/>Your work is saved privately</div>
-            {guestMode ? <span className="roviq-account-pill">Guest workspace · Local only</span> : <div className="roviq-account-row"><span className="roviq-avatar">{(session?.user.email?.[0] ?? 'R').toUpperCase()}</span><span className="roviq-account-email">{session?.user.email}</span><button type="button" onClick={handleSignOut} disabled={busy} aria-label="Sign out">↗</button></div>}
-          </div>
-        </aside>
+        <WorkspaceSidebar guestMode={guestMode} email={session?.user.email} busy={busy} onSignOut={handleSignOut}/>
         <div className="roviq-main-column">
-          <header className="roviq-topbar"><div><span className="roviq-breadcrumb">Workspace</span><span className="roviq-breadcrumb-separator">/</span><strong>{['Resume builder','Review & edit','Tailor resume','Preview & export'][currentStep]}</strong></div><div className="roviq-topbar-right"><span className="roviq-status-pill">{guestMode ? 'Guest preview' : 'Private workspace'}</span><span className="roviq-save-state">{busy ? 'Working…' : 'Draft autosave enabled'}</span></div></header>
+          <header className="roviq-topbar"><div><span className="roviq-breadcrumb">Workspace</span><span className="roviq-breadcrumb-separator">/</span><strong>Resume Builder</strong><span className="roviq-step-context">Step {currentStep + 1} of 4</span></div><div className="roviq-topbar-right"><span className="roviq-status-pill">{guestMode ? 'Guest preview' : 'Private workspace'}</span><span className="roviq-save-state">{busy ? 'Working…' : 'Draft autosave enabled'}</span></div></header>
           <div className="roviq-content-area">
       <div className="resume-workspace-grid grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0">
-          <div className="workspace-page-heading mb-7">
-            <p className="workspace-eyebrow">RESUME WORKSPACE</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">{['Build your resume','Review your details','Improve your ATS match','Choose a template'][currentStep]}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{['Start with your existing resume. We’ll organise the content so you can review it.','Check extracted details and make corrections before saving.','See how edits may affect your resume’s ATS readiness.','Choose a clean, readable layout and export your resume.'][currentStep]}</p>
-            <div className="workspace-progress" aria-label={`Step ${currentStep + 1} of 4`}>
-              {['Upload','Review','Improve','Export'].map((label,index)=><div key={label} className={`workspace-progress-step ${index <= currentStep ? 'is-complete' : ''} ${index === currentStep ? 'is-current' : ''}`}><span>{index < currentStep ? '✓' : index + 1}</span><small>{label}</small></div>)}
-            </div>
-            {guestMode && <GuestPreviewBanner onExit={() => { setGuestMode(false); setSavedResumes([]); setError(''); setNotice(''); }} />}
-          </div>
+          <WorkspacePageHeading currentStep={currentStep} guestMode={guestMode} onExitGuest={() => { setGuestMode(false); setSavedResumes([]); setError(''); setNotice(''); }}/>
 
           {currentStep === 0 && <div
             onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
