@@ -233,3 +233,7 @@ export function analyzeResume(resume: Resume): AtsAnalysis {
     ],
   };
 }
+
+
+export { JD_MATCH_VERSION, matchResumeToJobDescription } from './job-match.js';
+export type { JobMatchItem, JobMatchReport, JobMatchStatus, JobRequirementPriority } from './job-match.js';

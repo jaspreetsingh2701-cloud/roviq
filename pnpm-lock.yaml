@@ -103,6 +103,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@roviq/ats-engine':
+        specifier: workspace:*
+        version: link:../../packages/ats-engine
       '@roviq/document-parser':
         specifier: workspace:*
         version: link:../../packages/document-parser
