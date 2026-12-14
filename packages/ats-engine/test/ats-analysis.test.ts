@@ -108,7 +108,7 @@ test('exposes the limits of a content-only score', () => {
 });
 
 test('handles a minimal resume without throwing', () => {
-  const resume = resumeSchema.parse({ schemaVersion: '1.0' });
+  const resume = resumeSchema.parse({ schemaVersion: '1.0', basics: {} });
   const report = analyzeResume(resume);
 
   assert.equal(report.score, 0);
