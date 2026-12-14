@@ -102,6 +102,9 @@ export function analyzeResume(resume: Resume): AtsAnalysis {
   const projects = resume.projects.map(asRecord).filter((item): item is SectionRecord => Boolean(item));
   const certifications = resume.certifications.map(asRecord).filter((item): item is SectionRecord => Boolean(item));
   const experienceText = sectionText(experience);
+  const experienceNarrative = experience
+    .map((item) => [readText(item, 'description'), readText(item, 'summary'), readText(item, 'achievements')].join(' '))
+    .join(' ');
   const summary = resume.summary.trim();
   const skills = resume.skills.map((skill) => skill.trim()).filter(Boolean);
   const uniqueSkills = new Set(skills.map((skill) => skill.toLowerCase()));
@@ -135,7 +138,7 @@ export function analyzeResume(resume: Resume): AtsAnalysis {
     createCheck('experience.context', 'Work experience', 7, hasRoleDetails, 'Identify your roles and organisations', 'Experience entries should identify the role and, where applicable, the organisation.', 'Add a clear job title and employer or client name to each relevant entry.', ['experience[].title', 'experience[].company']),
     createCheck('experience.dates', 'Work experience', 5, hasDates, 'Add employment dates', 'No start or end dates were detected in the experience entries.', 'Add accurate month/year dates where known. Do not guess missing dates.', ['experience[].startDate', 'experience[].endDate']),
     createCheck('experience.detail', 'Work experience', 10, hasDescriptions, 'Add meaningful experience details', 'The work history has little or no descriptive detail.', 'Describe responsibilities, scope, tools and outcomes in concise bullet points.', ['experience[].description']),
-    createCheck('experience.outcomes', 'Work experience', 5, QUANTIFIED_PATTERN.test(experienceText), 'Show measurable outcomes', 'No measurable result or scale was detected in the experience descriptions.', 'Where truthful, quantify impact with scale, time saved, reliability, adoption, revenue or performance measures.', ['experience[].description']),
+    createCheck('experience.outcomes', 'Work experience', 5, QUANTIFIED_PATTERN.test(experienceNarrative), 'Show measurable outcomes', 'No measurable result or scale was detected in the experience descriptions.', 'Where truthful, quantify impact with scale, time saved, reliability, adoption, revenue or performance measures.', ['experience[].description']),
   );
 
   const hasEducation = education.length > 0;
