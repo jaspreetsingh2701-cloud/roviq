@@ -24,11 +24,11 @@ Build the parsing and evaluation foundation before investing heavily in the visu
    - **M1.3.3b:** Mammoth HTML conversion and reconciliation against source OOXML. **Complete (PR #22 merged; CI and local checks passed).**
    - **M1.3.4:** generated resume-style DOCX fixtures covering headings, summary text, experience tables, lists, hyperlinks, semantic mapping, and Mammoth conversion. **Complete (PR #23 merged; CI passing).**
    - **M1.3.5:** DOCX adapter, shared `ParsedDocument` mapping, source provenance, and PDF/DOCX registry dispatch. **Complete (PR #24 merged).**
-5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction. **In progress (normalization foundation).**
+5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction. **Foundation merged; section mappers and fixture coverage remain.**
 6. **M1.5 — Upload and storage:** secure file intake, private source storage, ownership checks, and cleanup.
 7. **M1.6 — Extraction review:** user correction, confirmation, and end-to-end upload-to-review tests.
 
-The sequence separates raw extraction, text reconstruction, normalization, storage, and UI so each transformation can be validated with local fixtures before external infrastructure is introduced.
+The sequence separates raw extraction, text reconstruction, normalization, storage, and UI so each transformation can be validated with local fixtures before external infrastructure is introduced. An early UI vertical slice is being delivered in parallel: browser upload → server-side PDF/DOCX parsing → normalization preview. It does not persist files or resume drafts.
 
 ## Dependency and Security Maintenance
 
