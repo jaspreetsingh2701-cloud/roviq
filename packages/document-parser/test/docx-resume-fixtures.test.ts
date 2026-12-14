@@ -114,6 +114,6 @@ test('Mammoth conversion can interpret the same generated resume fixture', async
 
   assert.ok(result.html.includes('Alex Morgan'));
   assert.ok(result.html.includes('Acme Technologies'));
-  assert.ok(result.mammothText.includes('React and TypeScript'));
+  assert.ok(result.reconciliation.mammothText.includes('React and TypeScript'));
   assert.ok(['matched', 'mismatch', 'no-text'].includes(result.reconciliation.status));
 });
