@@ -827,7 +827,7 @@ export default function HomePage() {
             </div>}
           </section>}
 
-          {hasDraft && resume && <section className="mt-8 rounded-3xl border border-[#E6E2D5] bg-[#FFFDF7] p-6" aria-label="Job description matching">
+          {currentStep === 2 && hasDraft && resume && <section className="mt-8 rounded-3xl border border-[#E6E2D5] bg-[#FFFDF7] p-6" aria-label="Job description matching">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#103C27]">Role relevance · M2.3</p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight">Match against a job description</h2>
