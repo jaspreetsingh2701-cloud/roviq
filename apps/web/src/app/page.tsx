@@ -294,6 +294,47 @@ export default function HomePage() {
     } : current);
   }
 
+  function updateSectionItem(key: SectionKey, index: number, field: string, value: string) {
+    setJobMatch(null); setPointsImpact(null);
+    setSectionDrafts((current) => {
+      const items = JSON.parse(current[key]) as Record<string, unknown>[];
+      const item = { ...items[index] };
+      const previous = item[field];
+      let next: unknown = value;
+      if (typeof previous === 'number') next = value.trim() === '' ? '' : Number(value);
+      else if (typeof previous === 'boolean') next = value === 'true';
+      else if (previous !== null && typeof previous === 'object') {
+        try { next = JSON.parse(value) as unknown; } catch { return current; }
+      }
+      item[field] = next;
+      items[index] = item;
+      return { ...current, [key]: JSON.stringify(items, null, 2) };
+    });
+  }
+
+  function addSectionItem(key: SectionKey) {
+    const templates: Record<SectionKey, Record<string, unknown>> = {
+      experience: { role: '', company: '', location: '', startDate: '', endDate: '', description: '' },
+      education: { degree: '', institution: '', location: '', startDate: '', endDate: '' },
+      certifications: { name: '', issuer: '', date: '' },
+      projects: { name: '', description: '', technologies: '' },
+      customSections: { title: '', content: '' },
+    };
+    setSectionDrafts((current) => ({
+      ...current,
+      [key]: JSON.stringify([...JSON.parse(current[key]), templates[key]], null, 2),
+    }));
+    setJobMatch(null); setPointsImpact(null);
+  }
+
+  function removeSectionItem(key: SectionKey, index: number) {
+    setSectionDrafts((current) => ({
+      ...current,
+      [key]: JSON.stringify((JSON.parse(current[key]) as unknown[]).filter((_, itemIndex) => itemIndex !== index), null, 2),
+    }));
+    setJobMatch(null); setPointsImpact(null);
+  }
+
   function updateSectionDraft(key: SectionKey, value: string) {
     setJobMatch(null); setPointsImpact(null);
     setSectionDrafts((current) => ({ ...current, [key]: value }));
@@ -706,15 +747,33 @@ export default function HomePage() {
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <h3 className="font-semibold">Experience, education and projects</h3>
-              <p className="mt-1 text-sm leading-6 text-slate-500">These sections retain the parser’s source evidence. You can correct any field in the structured JSON below. Keep each section as an array of objects.</p>
-              <div className="mt-4 space-y-4">
-                {SECTION_KEYS.map((key) => <label key={key} className="block text-sm font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')}
-                  <textarea spellCheck={false} rows={Math.max(4, sectionDrafts[key].split('\n').length)} value={sectionDrafts[key]} onChange={(event) => updateSectionDraft(key, event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-3 font-mono text-xs leading-5 font-normal outline-none focus:border-indigo-500" />
-                </label>)}
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Work history & other sections</h3><p className="mt-1 text-sm leading-6 text-slate-500">Edit each entry as a form. Your original extracted content stays available in the advanced editor.</p></div><span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Structured editor</span></div>
+              <div className="mt-5 space-y-5">
+                {SECTION_KEYS.map((key) => {
+                  let entries: Record<string, unknown>[] = [];
+                  try { entries = JSON.parse(sectionDrafts[key]) as Record<string, unknown>[]; } catch { /* Advanced JSON editor can repair malformed input. */ }
+                  return <section key={key} className="border-t border-slate-100 pt-4 first:border-0 first:pt-0">
+                    <div className="flex items-center justify-between gap-3"><h4 className="text-sm font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')} <span className="text-xs font-normal text-slate-400">({entries.length})</span></h4><button type="button" onClick={() => addSectionItem(key)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Add entry</button></div>
+                    {entries.length ? <div className="mt-3 space-y-3">{entries.map((entry, index) => <div key={index} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                      <div className="mb-3 flex items-center justify-between"><p className="text-xs font-semibold text-slate-500">Entry {index + 1}</p><button type="button" onClick={() => removeSectionItem(key, index)} className="text-xs font-medium text-rose-600 hover:text-rose-800">Remove</button></div>
+                      <div className="grid gap-3 sm:grid-cols-2">{Object.entries(entry).map(([field, value]) => <label key={field} className="min-w-0 text-xs font-semibold capitalize text-slate-600">{field.replace(/([A-Z])/g, ' $1')}
+                        {typeof value === 'boolean' ? <select value={String(value)} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"><option value="true">Yes</option><option value="false">No</option></select> : typeof value === 'object' && value !== null ? <textarea rows={2} value={JSON.stringify(value)} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /> : <input value={String(value ?? '')} type={typeof value === 'number' ? 'number' : 'text'} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" />}
+                      </label>)}</div>
+                    </div>)}</div> : <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">No entries yet. Add one to start building this section.</p>}
+                  </section>;
+                })}
               </div>
+              <details className="mt-5 rounded-xl border border-dashed border-slate-300 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-600">Advanced JSON editor</summary><p className="mt-2 text-xs text-slate-500">Use this for fields not covered by the form. Each section must remain a JSON array of objects.</p><div className="mt-3 space-y-3">{SECTION_KEYS.map((key) => <label key={key} className="block text-xs font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')}<textarea spellCheck={false} rows={5} value={sectionDrafts[key]} onChange={(event) => updateSectionDraft(key, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs font-normal" /></label>)}</div></details>
             </div>
 
+            <div className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">Live preview</p><h3 className="mt-1 text-lg font-bold text-slate-900">{resume.basics.name || 'Your name'}</h3></div><span className="text-[10px] font-medium text-slate-400">Updates as you edit</span></div>
+              <p className="mt-1 text-xs text-slate-500">{[resume.basics.email, resume.basics.phone, resume.basics.location].filter(Boolean).join(' · ')}</p>
+              {resume.basics.links.length > 0 && <p className="mt-1 break-words text-xs text-indigo-700">{resume.basics.links.join(' · ')}</p>}
+              {resume.summary && <div className="mt-4 border-t border-slate-200 pt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Summary</h4><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-700">{resume.summary}</p></div>}
+              {resume.skills.length > 0 && <div className="mt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Skills</h4><p className="mt-1 text-xs leading-5 text-slate-700">{resume.skills.join(' · ')}</p></div>}
+              {SECTION_KEYS.map((key) => { let items: Record<string, unknown>[] = []; try { items = JSON.parse(sectionDrafts[key]) as Record<string, unknown>[]; } catch { /* Invalid drafts are shown in the editor. */ } return items.length ? <div key={key} className="mt-3 border-t border-slate-100 pt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{key.replace(/([A-Z])/g, ' $1')}</h4><div className="mt-2 space-y-2">{items.map((item, index) => <div key={index}><p className="text-xs font-semibold text-slate-800">{String(item.role ?? item.degree ?? item.name ?? item.title ?? item.position ?? '')}</p><p className="text-xs text-slate-600">{[item.company, item.institution, item.issuer, item.location, item.startDate, item.endDate].filter(Boolean).map(String).join(' · ')}</p>{item.description ? <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{String(item.description)}</p> : null}</div>)}</div></div> : null; })}
+            </div>
             {warnings.length > 0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5"><p className="text-sm font-semibold text-amber-900">Review notes</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
             {unassignedBlocks.length > 0 && <details className="rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-semibold">Unclassified content ({unassignedBlocks.length} blocks)</summary><div className="mt-4 space-y-3">{unassignedBlocks.map((block) => <p key={block.blockId} className="border-l-2 border-slate-200 pl-3 text-sm leading-6 text-slate-600">{block.text}</p>)}</div></details>}
             {sourceFile && <p className="text-xs text-slate-500">Original file stored privately: {sourceFile.name}</p>}
