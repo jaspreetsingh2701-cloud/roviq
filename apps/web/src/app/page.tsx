@@ -39,6 +39,7 @@ interface SavedResume {
   status: string;
   schemaVersion: number;
   updatedAt: string;
+  parentResumeId?: string | null;
   content?: {
     resume?: unknown;
     sourceFile?: StoredFile;
@@ -424,6 +425,28 @@ export default function HomePage() {
     }
   }
 
+  async function createResumeVariant() {
+    if (!session || !activeResumeId || busy) return;
+    const active = savedResumes.find((item) => item.id === activeResumeId);
+    if (active?.parentResumeId) return;
+    const title = window.prompt('Name this job-specific variant (for example, Senior React Engineer — Acme):');
+    if (!title?.trim()) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const created = await apiRequest<SavedResume>(`/resumes/${activeResumeId}/variants`, session, { method: 'POST', body: JSON.stringify({ title: title.trim() }) });
+      await loadSavedResumes(session);
+      const saved = await apiRequest<SavedResume>(`/resumes/${created.id}`, session);
+      const parsed = resumeSchema.safeParse(saved.content?.resume);
+      if (!parsed.success) throw new Error('The new variant does not contain a supported resume draft.');
+      setResume(parsed.data); setBaselineResume(parsed.data); setSectionDrafts(sectionDraftsFromResume(parsed.data));
+      setSourceFile(saved.content?.sourceFile ?? null); setConfidence(saved.content?.confidence ?? {}); setWarnings(saved.content?.warnings ?? []);
+      setAtsXray(saved.content?.atsXray ?? null); setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
+      setActiveResumeId(saved.id); await loadResumeVersions(session, saved.id);
+      setNotice('Job-specific variant created. Changes to it will not modify the master resume.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create this variant.'); }
+    finally { setBusy(false); }
+  }
+
   async function restoreResumeVersion(versionId: string) {
     if (!session || !activeResumeId || busy) return;
     setBusy(true);
@@ -653,10 +676,11 @@ export default function HomePage() {
 
           {hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2></div>
+              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2><p className="mt-1 text-xs text-slate-500">{activeResumeId && savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId ? 'Job-specific variant · edits are isolated from the master' : activeResumeId ? 'Master resume · canonical source for job-specific variants' : 'Unsaved draft'}</p></div>
               <button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : activeResumeId ? 'Save changes' : 'Confirm & save resume'}</button>
             </div>
 
+            {activeResumeId && !savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId && <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-slate-900">Master resume</p><p className="mt-1 text-xs text-slate-600">Create a separate copy for a role or employer. The master remains unchanged.</p></div><button type="button" disabled={busy} onClick={createResumeVariant} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">Create job-specific variant</button></div></div>}
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Contact details</h3><span className="text-xs text-slate-400">Name: {confidence.name ?? 'review'} · Email: {confidence.email ?? 'review'}</span></div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -705,7 +729,7 @@ export default function HomePage() {
           <div className="rounded-3xl border border-slate-200 bg-white p-5">
             <h2 className="font-semibold">Saved resumes</h2>
             {savedResumes.length ? <ul className="mt-4 space-y-2">{savedResumes.map((item) => <li key={item.id} className="rounded-xl border border-slate-100 p-3">
-              <button type="button" disabled={busy} onClick={() => openSavedResume(item.id)} className="block w-full text-left"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="mt-1 block text-xs text-slate-400">Updated {new Date(item.updatedAt ?? '').toLocaleDateString()}</span></button>
+              <button type="button" disabled={busy} onClick={() => openSavedResume(item.id)} className="block w-full text-left"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{item.parentResumeId ? 'VARIANT' : 'MASTER'}</span><span className="mt-1 block text-xs text-slate-400">Updated {new Date(item.updatedAt ?? '').toLocaleDateString()}</span></button>
               <button type="button" disabled={busy} onClick={() => deleteResume(item.id)} className="mt-2 text-xs text-rose-600 hover:text-rose-800">Delete</button>
             </li>)}</ul> : <p className="mt-3 text-sm leading-6 text-slate-500">No saved resumes yet. Upload a file to create your first draft.</p>}
           </div>
