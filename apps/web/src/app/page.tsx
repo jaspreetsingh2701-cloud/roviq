@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { resumeSchema, type Resume } from '@roviq/resume-schema';
 import type { AtsXrayReport } from '@roviq/document-parser';
-import { matchResumeToJobDescription, previewAtsPointsImpact, type AtsPointsImpact, type JobMatchReport } from '@roviq/ats-engine';
+import {
+  matchResumeToJobDescription,
+  previewAtsPointsImpact,
+  type AtsPointsImpact,
+  type JobMatchReport,
+} from '@roviq/ats-engine';
 import {
   apiRequest,
   clearSession,
@@ -348,6 +353,8 @@ export default function HomePage() {
       uploadedPath = null;
       setActiveResumeId(resumeId);
       setResume(edited);
+      setBaselineResume(edited);
+      setPointsImpact(null);
       setFile(null);
       if (inputRef.current) inputRef.current.value = '';
       setNotice('Resume saved securely. You can reopen it from your saved resumes.');
