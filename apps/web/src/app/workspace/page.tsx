@@ -707,38 +707,26 @@ export default function HomePage() {
 
   return (
     <main className="workspace-shell min-h-screen bg-[#F8F6ED] text-slate-900">
-      <header className="border-b border-[#E6E2D5]/80 bg-[#FFFDF7]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5 lg:px-10">
-          <a href="/" className="flex items-center gap-3" aria-label="Roviq home">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#103C27] text-sm font-bold text-white">R</span>
-            <span className="text-xl font-semibold tracking-tight">roviq<span className="text-[#103C27]">.</span></span>
-          </a>
-          <div className="flex items-center gap-3">
-            {guestMode ? <span className="rounded-full border border-[#d7e1c8] bg-[#f0f4e7] px-3 py-1.5 text-xs font-semibold text-[#315b3d]">Guest preview · Local only</span> : <><span className="hidden text-sm text-slate-500 sm:block">{session?.user.email}</span><button type="button" onClick={handleSignOut} disabled={busy} className="rounded-xl border border-[#E6E2D5] px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Sign out</button></>}
+      <div className="roviq-app-shell">
+        <aside className="roviq-sidebar">
+          <a href="/" className="roviq-brand" aria-label="Roviq home"><span className="roviq-brand-mark">r.</span><span>roviq</span></a>
+          <div className="roviq-sidebar-label">WORKSPACE</div>
+          <nav className="roviq-nav" aria-label="Workspace navigation">
+            <button type="button" className={`roviq-nav-item ${currentStep === 0 ? 'is-active' : ''}`} onClick={() => setCurrentStep(0)}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</button>
+            <button type="button" className={`roviq-nav-item ${currentStep === 0 && hasDraft ? 'is-active' : ''}`} onClick={() => setCurrentStep(0)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Z"/><path d="M14 3.5V8h4M8 12h8M8 16h8"/></svg>Resume Builder</button>
+            <button type="button" className={`roviq-nav-item ${currentStep === 1 ? 'is-active' : ''}`} onClick={() => hasDraft && setCurrentStep(1)} disabled={!hasDraft}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6"/><path d="M16 7h3v3"/></svg>ATS Check</button>
+            <button type="button" className={`roviq-nav-item ${currentStep === 2 ? 'is-active' : ''}`} onClick={() => hasDraft && setCurrentStep(2)} disabled={!hasDraft}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/></svg>Tailor Resume</button>
+            <button type="button" className="roviq-nav-item" onClick={() => setNotice('Resume templates will be available here soon.')}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>Templates</button>
+            <button type="button" className="roviq-nav-item" onClick={() => setNotice('Cover letter workspace will be available here soon.')}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Cover Letter</button>
+          </nav>
+          <div className="roviq-sidebar-bottom"><div className="roviq-sidebar-note"><span className="roviq-note-dot"/>Your work is saved privately</div>
+            {guestMode ? <span className="roviq-account-pill">Guest workspace · Local only</span> : <div className="roviq-account-row"><span className="roviq-avatar">{(session?.user.email?.[0] ?? 'R').toUpperCase()}</span><span className="roviq-account-email">{session?.user.email}</span><button type="button" onClick={handleSignOut} disabled={busy} aria-label="Sign out">↗</button></div>}
           </div>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-6 pt-8 lg:px-10">
-        <nav aria-label="Resume creation progress" className="rounded-2xl border border-[#E6E2D5] bg-[#FFFDF7] p-4 sm:p-5">
-          <ol className="grid grid-cols-4 gap-2">
-            {['Upload', 'Review & edit', 'Tailor', 'Preview & save'].map((label, index) => (
-              <li key={label}>
-                <button type="button" onClick={() => { if (index === 0 || hasDraft) setCurrentStep(index); }}
-                  disabled={index > 0 && !hasDraft}
-                  aria-current={currentStep === index ? 'step' : undefined}
-                  className={`flex w-full flex-col gap-2 text-left text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${currentStep === index ? 'text-[#103C27]' : currentStep > index ? 'text-[#52765D]' : 'text-[#718075]'}`}>
-                  <span className={`h-1.5 w-full rounded-full ${currentStep >= index ? 'bg-[#103C27]' : 'bg-[#E6E2D5]'}`} />
-                  <span><span className="mr-1 font-mono text-[10px]">{String(index + 1).padStart(2, '0')}</span>{label}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 text-xs text-[#718075]">{guestMode ? 'Draft progress is saved in this browser automatically.' : 'Save a version to your account when you are ready. Guest progress is stored locally in this browser.'}</p>
-        </nav>
-      </div>
-
-      <div className="resume-workspace-grid mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-10">
+        </aside>
+        <div className="roviq-main-column">
+          <header className="roviq-topbar"><div><span className="roviq-breadcrumb">Workspace</span><span className="roviq-breadcrumb-separator">/</span><strong>{['Resume builder','Review & edit','Tailor resume','Preview & export'][currentStep]}</strong></div><div className="roviq-topbar-right"><span className="roviq-status-pill">{guestMode ? 'Guest preview' : 'Private workspace'}</span><span className="roviq-save-state">{busy ? 'Working…' : 'Draft autosave enabled'}</span></div></header>
+          <div className="roviq-content-area">
+      <div className="resume-workspace-grid grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_290px]">
         <section className="min-w-0">
           <div className="mb-8">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#103C27]">Resume workspace</p>
@@ -972,6 +960,9 @@ export default function HomePage() {
           </div>
           <p className="px-2 text-xs leading-5 text-slate-400">{guestMode ? 'Guest preview: resume drafts are stored in this browser only. Original files are not uploaded.' : 'Original files are uploaded to a private Supabase Storage bucket. Resume data is stored in PostgreSQL.'}</p>
         </aside>
+      </div>
+          </div>
+        </div>
       </div>
     </main>
   );
