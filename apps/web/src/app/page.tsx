@@ -367,7 +367,9 @@ export default function HomePage() {
       createdId = null;
       uploadedPath = null;
       setActiveResumeId(resumeId);
-      await loadResumeVersions(session, resumeId);
+      await loadResumeVersions(session, resumeId).catch(() => {
+        setError('Your resume was saved, but version history could not be refreshed. Reload the page to update it.');
+      });
       setResume(edited);
       setBaselineResume(edited);
       setPointsImpact(null);
@@ -408,7 +410,9 @@ export default function HomePage() {
       setJobMatch(null); setPointsImpact(null);
       setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
       setActiveResumeId(saved.id);
-      await loadResumeVersions(session, saved.id);
+      await loadResumeVersions(session, saved.id).catch(() => {
+        setError('Resume opened, but version history could not be loaded.');
+      });
       setFileName(saved.title);
       setFile(null);
       if (inputRef.current) inputRef.current.value = '';
