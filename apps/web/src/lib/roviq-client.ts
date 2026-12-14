@@ -82,8 +82,29 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
   return authRequest('token?grant_type=password', { email, password });
 }
 
-export async function signUp(email: string, password: string): Promise<AuthSession> {
-  return authRequest('signup', { email, password });
+export async function signUp(email: string, password: string): Promise<AuthSession | null> {
+  const config = getSupabaseConfig();
+  const response = await fetch(`${config.url}/auth/v1/signup`, {
+    method: 'POST',
+    headers: {
+      apikey: config.anonKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email, password }),
+  });
+  const payload = (await response.json()) as AuthResponse & {
+    msg?: string;
+    message?: string;
+    error_description?: string;
+  };
+
+  if (!response.ok) {
+    throw new Error(payload.msg ?? payload.message ?? payload.error_description ?? 'Account creation failed.');
+  }
+
+  // Supabase may require email confirmation before it issues an access token.
+  if (!payload.access_token || !payload.user) return null;
+  return toSession(payload);
 }
 
 export async function refreshSession(session: AuthSession): Promise<AuthSession> {
@@ -111,14 +132,29 @@ export async function apiRequest<T>(
   session: AuthSession,
   init: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init.headers,
-      Authorization: `Bearer ${session.access_token}`,
-    },
-  });
+  async function send(current: AuthSession) {
+    return fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...init.headers,
+        Authorization: `Bearer ${current.access_token}`,
+      },
+    });
+  }
+
+  let response = await send(session);
+  if (response.status === 401) {
+    const stored = readSession();
+    if (stored?.refresh_token) {
+      try {
+        const refreshed = await refreshSession(stored);
+        response = await send(refreshed);
+      } catch {
+        clearSession();
+      }
+    }
+  }
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => ({}))) as { message?: string | string[]; error?: string };
