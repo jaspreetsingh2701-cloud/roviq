@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import type { DocxStructure } from '../src/docx-structure-extractor.js';
 import { test } from 'node:test';
 import JSZip from 'jszip';
 import {
@@ -44,7 +45,7 @@ test('converts DOCX to semantic HTML and reconciles text with OOXML', async () =
 });
 
 test('rejects empty input before invoking Mammoth', async () => {
-  const structure = { sourcePart: 'word/document.xml', blocks: [], relationships: [] };
+  const structure: DocxStructure = { sourcePart: 'word/document.xml', blocks: [], relationships: [] };
   await assert.rejects(
     new DocxMammothConverter().convert(new Uint8Array(), structure),
     (error: unknown) =>
