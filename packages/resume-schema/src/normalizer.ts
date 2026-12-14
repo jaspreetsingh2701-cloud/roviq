@@ -142,33 +142,64 @@ function getEvidence(blocks: readonly ResumeNormalizationBlock[]) {
 
 function mapExperience(section?: Section): Record<string, unknown>[] {
   const blocks = section?.blocks.filter((block) => cleanText(block.text)) ?? [];
-
   if (!blocks.length) return [];
 
-  const parts = splitParts(blocks[0].text);
-  const evidence = getEvidence(blocks);
-  const dates = evidence.date
-    ? evidence.date.split(/\s*(?:-|–|—|to)\s*/i)
-    : [];
+  // A date range is the strongest repeatable boundary available in a resume.
+  // Keep each role's source evidence together instead of flattening all jobs
+  // into one description. If a boundary is unclear, preserve it for review.
+  const groups: ResumeNormalizationBlock[][] = [];
+  let pendingHeader: ResumeNormalizationBlock[] = [];
+  let current: ResumeNormalizationBlock[] = [];
 
-  const description = blocks
-    .slice(parts.length > 1 ? 1 : 0)
-    .filter((block) => !DATE.test(block.text) && !URL.test(block.text))
-    .map((block) => cleanText(block.text).replace(/^[-•*]\s*/, ''))
-    .filter(Boolean)
-    .join('\n');
+  for (const block of blocks) {
+    const text = cleanText(block.text);
+    const hasDate = DATE.test(text);
+    if (hasDate) {
+      if (current.length) groups.push(current);
+      current = [...pendingHeader, block];
+      pendingHeader = [];
+    } else if (current.length) {
+      current.push(block);
+    } else {
+      pendingHeader.push(block);
+    }
+  }
+  if (current.length) groups.push(current);
+  else if (pendingHeader.length) groups.push(pendingHeader);
 
-  return [
-    {
-      title: parts[0] ?? '',
-      company: parts[1] ?? '',
-      location: parts[2] ?? '',
+  return groups.map((group) => {
+    const evidence = getEvidence(group);
+    const joined = group.map((block) => cleanText(block.text)).join(' ');
+    const dateMatch = joined.match(DATE)?.[0] ?? '';
+    const dates = dateMatch ? dateMatch.split(/\s*(?:-|–|—|to)\s*/i) : [];
+    const headerBlocks = group.filter((block) => DATE.test(block.text));
+    const headerText = headerBlocks.map((block) => cleanText(block.text)).join(' ');
+    const firstLine = cleanText(group[0]?.text ?? '');
+    const withoutDate = firstLine.replace(DATE, '').replace(/[·|–—-]+$/g, '').trim();
+    const parts = splitParts(withoutDate);
+    const companyIndex = parts.findIndex((part) => /\b(?:pvt\.?|private|ltd\.?|limited|inc\.?|corp\.?|llp|gmbh|technologies|solutions)\b/i.test(part));
+    const title = companyIndex > 0 ? parts.slice(0, companyIndex).join(' · ') : (parts[0] ?? '');
+    const company = companyIndex >= 0 ? parts[companyIndex] : (parts[1] ?? '');
+    const location = parts.slice(companyIndex >= 0 ? companyIndex + 1 : 2).find((part) =>
+      /\b(?:india|delhi|gurugram|gurgaon|noida|bengaluru|bangalore|hyderabad|mumbai|pune|remote|hybrid)\b/i.test(part),
+    ) ?? '';
+    const description = group
+      .filter((block) => block !== group[0] && !DATE.test(block.text) && !URL.test(block.text))
+      .map((block) => cleanText(block.text).replace(/^[-•*]\s*/, ''))
+      .filter((value) => value.length > 12)
+      .join('\n');
+
+    return {
+      title,
+      company,
+      location,
       startDate: dates[0]?.trim() ?? '',
       endDate: dates[1]?.trim() ?? '',
       description,
       ...evidence,
-    },
-  ];
+      sourceHeader: headerText,
+    };
+  }).filter((item) => Boolean(item.title || item.company || item.description));
 }
 
 function mapEducation(section?: Section): Record<string, unknown>[] {
@@ -249,7 +280,7 @@ export function normalizeResume(
 ): ResumeNormalizationResult {
   const blocks = [...input.blocks]
     .filter((block) => cleanText(block.text))
-    .sort((a, b) => a.readingOrder - b.readingOrder);
+    .sort((a, b) => a.pageNumber - b.pageNumber || a.readingOrder - b.readingOrder);
 
   const allText = blocks.map((block) => block.text).join('\n');
   const email = allText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? '';
@@ -282,19 +313,28 @@ export function normalizeResume(
       .filter(Boolean)
       .join(' ') ?? '';
 
-  const skills = sections.skills
-    ? sections.skills.blocks
-        .flatMap((block) => block.text.split(/[,;|•·]+/).map(cleanText))
-        .filter(
-          (value, index, values) =>
-            Boolean(value) &&
-            value.length <= 60 &&
-            !/[.!?]$/.test(value) &&
-            values.findIndex(
-              (candidate) => candidate.toLowerCase() === value.toLowerCase(),
-            ) === index,
-        )
+  const skillCandidates = sections.skills
+    ? sections.skills.blocks.flatMap((block) => {
+        // Resume skill sections often use labels such as "Languages:" or
+        // "Frontend Engineering:". Keep the values, never the category label.
+        const text = cleanText(block.text);
+        const value = text.includes(':') ? text.slice(text.indexOf(':') + 1) : text;
+        return value.split(/[,;|•·]+/).map(cleanText);
+      })
     : [];
+  const nonSkillPattern = /^(?:develop(?:ed|ing)?|worked|built|contributed|experience|full time|part time|associate consultant|technology|analytics dashboards?|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\b/i;
+  const locationPattern = /\\b(?:noida|delhi|gurugram|gurgaon|bengaluru|bangalore|hyderabad|mumbai|pune|india|remote|hybrid)\\b/i;
+  const skills = skillCandidates
+    .filter((value, index, values) =>
+      Boolean(value) &&
+      value.length <= 45 &&
+      !/[.!?]$/.test(value) &&
+      !DATE.test(value) &&
+      !nonSkillPattern.test(value) &&
+      !locationPattern.test(value) &&
+      !/\\b(?:full time|part time|present|current|19\\d{2}|20\\d{2})\\b/i.test(value) &&
+      values.findIndex((candidate) => candidate.toLowerCase() === value.toLowerCase()) === index,
+    );
 
   const links = new Set<string>();
 
