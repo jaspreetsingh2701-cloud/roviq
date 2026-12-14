@@ -16,7 +16,7 @@
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint src test",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test dist/test/ats-analysis.test.js dist/test/job-match.test.js"
+    "test": "tsc -p tsconfig.test.json && node --test dist/test/ats-analysis.test.js dist/test/job-match.test.js dist/test/points-impact.test.js"
   },
   "dependencies": {
     "@roviq/resume-schema": "workspace:*"
