@@ -1,6 +1,6 @@
 # M1.3 — DOCX Parser Guide
 
-**Status:** M1.3.1 package reader, M1.3.2 structure extraction, and M1.3.3a OOXML semantic projection complete; M1.3.4 edge-case coverage expanded in this PR; CI validation pending  
+**Status:** M1.3.1 package reader, M1.3.2 structure extraction, M1.3.3a OOXML semantic projection, and M1.3.3b Mammoth reconciliation implemented; CI validation pending  
 **Package:** `@roviq/document-parser`  
 **Milestone:** M1 — Resume Parsing
 
@@ -30,9 +30,9 @@ The implementation should keep package-specific code behind `DocxDocumentParser`
 |---|---:|---|---|
 | [jszip](https://www.npmjs.com/package/jszip) | 3.10.2 | Installed in M1.3.1 | Reads the DOCX ZIP package in memory. |
 | [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser) | 5.12.1 | Installed in M1.3.1 | Validates and parses OOXML parts with bounded nesting and entity processing disabled. |
-| [mammoth](https://www.npmjs.com/package/mammoth) | — | Planned for M1.3.3 | Converts DOCX content into semantic HTML for reconciliation with raw OOXML. |
+| [mammoth](https://www.npmjs.com/package/mammoth) | 1.13.1 | Installed for M1.3.3b | Converts DOCX content into semantic HTML and plain text for reconciliation with raw OOXML. |
 
-The installed versions above are pinned in `packages/document-parser/package.json`. Mammoth is intentionally not installed yet because semantic conversion belongs to M1.3.3, not the package-reader milestone.
+The installed versions above are pinned in `packages/document-parser/package.json` and `pnpm-lock.yaml`. Mammoth is isolated behind `DocxMammothConverter`; applications do not need to depend on its API.
 
 ## 3. Expected package parts
 
@@ -128,7 +128,7 @@ The fixture is generated in the test from a small OOXML package, so no personal 
 
 ## 9. M1.3.3a — Source-backed semantic projection
 
-`DocxSemanticMapper` projects the extracted OOXML tree into semantic paragraph and table blocks. It preserves paragraph classification (heading, paragraph, list item), table row/cell boundaries, source paths, IDs, reading order, numbering metadata, and hyperlink metadata. It is a deterministic projection; it does not call Mammoth, infer page geometry, or mutate source evidence. Mammoth HTML reconciliation remains a separate follow-up so its dependency and lockfile can be introduced and tested together.
+`DocxSemanticMapper` projects the extracted OOXML tree into semantic paragraph and table blocks. It preserves paragraph classification (heading, paragraph, list item), table row/cell boundaries, source paths, IDs, reading order, numbering metadata, and hyperlink metadata. It is a deterministic projection; it does not call Mammoth, infer page geometry, or mutate source evidence.
 
 Run the focused tests with:
 
@@ -136,7 +136,15 @@ Run the focused tests with:
 pnpm --filter @roviq/document-parser test
 ```
 
-## 10. M1.3.4 — Edge-case and malformed-input coverage
+## 10. M1.3.3b — Mammoth conversion and reconciliation
+
+`DocxMammothConverter` produces semantic HTML and a plain-text interpretation with Mammoth, then compares normalized Mammoth text with paragraphs extracted from OOXML. The result reports `matched`, `mismatch`, or `no-text` and retains Mammoth conversion messages. A mismatch is diagnostic only: the OOXML structure is not rewritten or replaced.
+
+The converter enforces a configurable input-byte limit and wraps conversion failures in `DocumentParserError`. It does not fetch external relationships. The returned HTML is untrusted data and must be sanitized before any application renders it; do not inject it directly into the DOM.
+
+The generated test fixture verifies semantic HTML, matching and mismatching text, and input validation. Run `pnpm --filter @roviq/document-parser test`.
+
+## 11. M1.3.4 — Edge-case and malformed-input coverage
 
 The generated fixtures in `test/docx-edge-cases.test.ts` cover invalid UTF-8 in optional XML, malformed relationship XML, nested tables within table cells, and preservation of tabs and line breaks. These tests complement the package-reader tests for invalid ZIP/XML, prohibited DTD/entity declarations, missing required parts, archive/entry/expansion/XML-part limits, and the structure-extractor tests for headings, lists, hyperlinks, tables, and source order.
 

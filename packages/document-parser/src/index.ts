@@ -2,6 +2,13 @@
 export { DocxPackageReader } from './docx-package-reader.js';
 export { DocxStructureExtractor } from './docx-structure-extractor.js';
 export { DocxSemanticMapper } from './docx-semantic-mapper.js';
+export { DocxMammothConverter } from './docx-mammoth-converter.js';
+export type {
+  DocxMammothConverterOptions,
+  DocxMammothMessage,
+  DocxMammothReconciliation,
+  DocxMammothResult,
+} from './docx-mammoth-converter.js';
 export type {
   DocxSemanticBlock,
   DocxSemanticKind,
