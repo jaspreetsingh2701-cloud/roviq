@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { createResumeDocx, type ResumeTemplate } from '@roviq/document-parser';
+import { createResumeDocx, type ResumeTemplate } from '@roviq/document-parser/resume-docx-export';
 import type { Resume } from '@roviq/resume-schema';
 
 interface ResumeExportPanelProps {
