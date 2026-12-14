@@ -322,8 +322,8 @@ export function normalizeResume(
         return value.split(/[,;|•·]+/).map(cleanText);
       })
     : [];
-  const nonSkillPattern = /^(?:develop(?:ed|ing)?|worked|built|contributed|experience|full time|part time|associate consultant|technology|analytics dashboards?|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\b/i;
-  const locationPattern = /\\b(?:noida|delhi|gurugram|gurgaon|bengaluru|bangalore|hyderabad|mumbai|pune|india|remote|hybrid)\\b/i;
+  const nonSkillPattern = /^(?:develop(?:ed|ing)?|worked|built|contributed|experience|full time|part time|associate consultant|technology|analytics dashboards?|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i;
+  const locationPattern = /\b(?:noida|delhi|gurugram|gurgaon|bengaluru|bangalore|hyderabad|mumbai|pune|india|remote|hybrid)\b/i;
   const skills = skillCandidates
     .filter((value, index, values) =>
       Boolean(value) &&
@@ -332,7 +332,7 @@ export function normalizeResume(
       !DATE.test(value) &&
       !nonSkillPattern.test(value) &&
       !locationPattern.test(value) &&
-      !/\\b(?:full time|part time|present|current|19\\d{2}|20\\d{2})\\b/i.test(value) &&
+      !/\b(?:full time|part time|present|current|19\d{2}|20\d{2})\b/i.test(value) &&
       values.findIndex((candidate) => candidate.toLowerCase() === value.toLowerCase()) === index,
     );
 
