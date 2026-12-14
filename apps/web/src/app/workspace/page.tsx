@@ -738,7 +738,7 @@ export default function HomePage() {
         </nav>
       </div>
 
-      <div className="mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-10">
+      <div className="workspace-layout mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-10">
         <section className="min-w-0">
           <div className="mb-8">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#103C27]">Resume workspace</p>
