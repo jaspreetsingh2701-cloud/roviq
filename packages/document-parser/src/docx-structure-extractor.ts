@@ -95,9 +95,9 @@ function collectText(value: unknown): string {
     if (key === 't' || key === 'delText' || key === 'instrText' || key === '#text') {
       result += collectText(child);
     } else if (key === 'tab') {
-      result += '\\t';
+      result += '\t';
     } else if (key === 'br' || key === 'cr') {
-      result += '\\n';
+      result += '\n';
     } else if (!key.startsWith('@_')) {
       result += collectText(child);
     }
@@ -143,8 +143,8 @@ function readStyles(xml: string | undefined): Map<string, { name?: string; headi
     const name = attribute(children(style, 'name')[0], 'val');
     const outline = attribute(children(children(style, 'pPr')[0], 'outlineLvl')[0], 'val');
     const heading =
-      /^heading\\s*\\d+$/i.test(id) ||
-      /^heading\\s*\\d+$/i.test(name ?? '') ||
+      /^heading\s*\d+$/i.test(id) ||
+      /^heading\s*\d+$/i.test(name ?? '') ||
       (outline !== undefined && Number(outline) >= 0 && Number(outline) <= 8);
     result.set(id, { ...(name ? { name } : {}), heading });
   }
