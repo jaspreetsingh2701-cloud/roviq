@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import JSZip from 'jszip';
+import mammoth from 'mammoth';
 import { createResumeDocx } from '../src/resume-docx-export.js';
 
 const sample = {
@@ -42,6 +43,11 @@ test('creates a readable DOCX package and preserves populated resume content', a
     assert.ok(document.includes(text), `Expected exported document to include "${text}"`);
   }
   assert.match(styles, /ResumeName/);
+
+  const roundTrip = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
+  assert.match(roundTrip.value, /Avery Example/);
+  assert.match(roundTrip.value, /Led a platform migration/);
+  assert.match(roundTrip.value, /Mentored early-career developers/);
 });
 
 test('escapes XML-sensitive characters and supports the available template variants', async () => {
