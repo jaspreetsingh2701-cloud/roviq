@@ -13,6 +13,7 @@ export interface ResumeNormalizationBlock {
     | 'unknown';
   readonly readingOrder: number;
   readonly pageNumber: number;
+  readonly sourceBlockIds?: readonly string[];
   readonly source?: {
     readonly hyperlinks?: readonly {
       readonly text: string;
@@ -134,7 +135,7 @@ function getEvidence(blocks: readonly ResumeNormalizationBlock[]) {
       .map((block) => cleanText(block.text))
       .filter(Boolean)
       .join('\n'),
-    sourceBlockIds: blocks.map((block) => block.id),
+    sourceBlockIds: [...new Set(blocks.flatMap((block) => block.sourceBlockIds ?? [block.id]))],
     date: blocks.map((block) => block.text.match(DATE)?.[0]).find(Boolean) ?? '',
     url: blocks.map((block) => block.text.match(URL)?.[0]).find(Boolean) ?? '',
   };
