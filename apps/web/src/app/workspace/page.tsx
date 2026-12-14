@@ -716,7 +716,7 @@ export default function HomePage() {
             <button type="button" className={`roviq-nav-item ${currentStep === 0 && hasDraft ? 'is-active' : ''}`} onClick={() => setCurrentStep(0)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Z"/><path d="M14 3.5V8h4M8 12h8M8 16h8"/></svg>Resume Builder</button>
             <button type="button" className={`roviq-nav-item ${currentStep === 1 ? 'is-active' : ''}`} onClick={() => hasDraft && setCurrentStep(1)} disabled={!hasDraft}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6"/><path d="M16 7h3v3"/></svg>ATS Check</button>
             <button type="button" className={`roviq-nav-item ${currentStep === 2 ? 'is-active' : ''}`} onClick={() => hasDraft && setCurrentStep(2)} disabled={!hasDraft}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/></svg>Tailor Resume</button>
-            <button type="button" className="roviq-nav-item" onClick={() => setNotice('Resume templates will be available here soon.')}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>Templates</button>
+            <button type="button" className={`roviq-nav-item ${currentStep === 3 ? 'is-active' : ''}`} onClick={() => hasDraft && setCurrentStep(3)} disabled={!hasDraft}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>Templates</button>
             <button type="button" className="roviq-nav-item" onClick={() => setNotice('Cover letter workspace will be available here soon.')}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Cover Letter</button>
           </nav>
           <div className="roviq-sidebar-bottom"><div className="roviq-sidebar-note"><span className="roviq-note-dot"/>Your work is saved privately</div>
@@ -726,12 +726,15 @@ export default function HomePage() {
         <div className="roviq-main-column">
           <header className="roviq-topbar"><div><span className="roviq-breadcrumb">Workspace</span><span className="roviq-breadcrumb-separator">/</span><strong>{['Resume builder','Review & edit','Tailor resume','Preview & export'][currentStep]}</strong></div><div className="roviq-topbar-right"><span className="roviq-status-pill">{guestMode ? 'Guest preview' : 'Private workspace'}</span><span className="roviq-save-state">{busy ? 'Working…' : 'Draft autosave enabled'}</span></div></header>
           <div className="roviq-content-area">
-      <div className="resume-workspace-grid grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_290px]">
+      <div className="resume-workspace-grid grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0">
-          <div className="mb-8">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#103C27]">Resume workspace</p>
-            <h1 className="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Make your experience work harder.</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Upload a resume, review every extracted field, correct the details and save a private copy to your workspace.</p>
+          <div className="workspace-page-heading mb-7">
+            <p className="workspace-eyebrow">RESUME WORKSPACE</p>
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">{['Build your resume','Review your details','Improve your ATS match','Choose a template'][currentStep]}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{['Start with your existing resume. We’ll organise the content so you can review it.','Check extracted details and make corrections before saving.','See how edits may affect your resume’s ATS readiness.','Choose a clean, readable layout and export your resume.'][currentStep]}</p>
+            <div className="workspace-progress" aria-label={`Step ${currentStep + 1} of 4`}>
+              {['Upload','Review','Improve','Export'].map((label,index)=><div key={label} className={`workspace-progress-step ${index <= currentStep ? 'is-complete' : ''} ${index === currentStep ? 'is-current' : ''}`}><span>{index < currentStep ? '✓' : index + 1}</span><small>{label}</small></div>)}
+            </div>
             {guestMode && <GuestPreviewBanner onExit={() => { setGuestMode(false); setSavedResumes([]); setError(''); setNotice(''); }} />}
           </div>
 
@@ -926,7 +929,7 @@ export default function HomePage() {
           {hasDraft && !parsing && <div className="mt-8 flex items-center justify-between gap-3 border-t border-[#E6E2D5] pt-5">
             <button type="button" onClick={() => setCurrentStep((step) => Math.max(0, step - 1))} disabled={currentStep === 0}
               className="rounded-full border border-[#D6DCCF] px-5 py-2.5 text-sm font-semibold text-[#103C27] transition hover:bg-[#E1EBD9] disabled:opacity-40">Back</button>
-            <span className="text-xs text-[#718075]">Step {currentStep + 1} of 4</span>
+            <span className="text-xs text-[#718075]">Step {currentStep + 1} of 4 · {["Upload","Review","Improve","Export"][currentStep]}</span>
             {currentStep < 3
               ? <button type="button" onClick={() => setCurrentStep((step) => Math.min(3, step + 1))} className="rounded-full bg-[#103C27] px-5 py-2.5 text-sm font-semibold text-[#FFFDF7] transition hover:bg-[#0B2F1E]">Continue</button>
               : <button type="button" onClick={saveResume} disabled={busy} className="rounded-full bg-[#103C27] px-5 py-2.5 text-sm font-semibold text-[#FFFDF7] transition hover:bg-[#0B2F1E] disabled:opacity-50">{busy ? 'Saving…' : guestMode ? 'Save draft locally' : 'Save resume'}</button>}
