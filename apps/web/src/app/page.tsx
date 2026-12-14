@@ -190,8 +190,6 @@ export default function HomePage() {
       saveSession(next);
       setSession(next);
       setAuthMessage(authMode === 'signup' ? 'Account created and signed in.' : 'Signed in successfully.');
-
-      setAuthMessage(authMode === 'signup' ? 'Account created and signed in.' : 'Signed in successfully.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Authentication failed.');
     } finally {
