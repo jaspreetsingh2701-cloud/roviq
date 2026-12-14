@@ -130,3 +130,50 @@ h1 em,h2 em { font-family:var(--font-display); font-weight:600; }
  #resume-print-root.resume-print--compact h2 { margin-top:7pt; }
  #resume-print-root.resume-print--compact article { margin-bottom:3pt; }
 }
+
+
+/* Product workspace: compact density and shared Roviq foundations. */
+.workspace-shell {
+  --workspace-surface: var(--color-paper);
+  --workspace-border: var(--color-line);
+  background: var(--color-ivory);
+  color: var(--color-ink);
+}
+.workspace-shell .rounded-3xl { border-radius: var(--radius-lg); }
+.workspace-shell .rounded-2xl { border-radius: var(--radius-md); }
+.workspace-shell .rounded-xl { border-radius: 11px; }
+.workspace-shell .shadow-sm { box-shadow: 0 3px 12px rgba(23, 41, 31, .045); }
+.workspace-shell .p-8 { padding: 1.5rem; }
+.workspace-shell .p-7 { padding: 1.25rem; }
+.workspace-shell .p-6 { padding: 1.125rem; }
+.workspace-shell .p-5 { padding: 1rem; }
+.workspace-shell .p-4 { padding: .875rem; }
+.workspace-shell .py-10 { padding-block: 1.5rem; }
+.workspace-shell .pt-8 { padding-top: 1.5rem; }
+.workspace-shell .mt-10 { margin-top: 1.5rem; }
+.workspace-shell .mt-8 { margin-top: 1.25rem; }
+.workspace-shell .mb-8 { margin-bottom: 1.25rem; }
+.workspace-shell .gap-8 { gap: 1.25rem; }
+.workspace-shell input:not([type="file"]),
+.workspace-shell textarea,
+.workspace-shell select {
+  border-color: var(--color-line);
+  border-radius: 10px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.workspace-shell input:focus,
+.workspace-shell textarea:focus,
+.workspace-shell select:focus {
+  border-color: var(--color-forest);
+  outline: 2px solid var(--color-sage);
+  outline-offset: 1px;
+}
+.workspace-shell button:disabled { cursor: not-allowed; }
+.workspace-shell button:not(:disabled) { transition: background-color .16s ease, border-color .16s ease, transform .16s ease; }
+.workspace-shell button:focus-visible { outline: 3px solid var(--color-lime); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .workspace-shell .p-6, .workspace-shell .p-5 { padding: .875rem; }
+  .workspace-shell .py-10 { padding-block: 1rem; }
+  .workspace-shell .text-4xl { font-size: 2rem; line-height: 1.1; }
+}
