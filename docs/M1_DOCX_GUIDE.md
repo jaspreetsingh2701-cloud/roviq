@@ -138,7 +138,7 @@ pnpm --filter @roviq/document-parser test
 
 ## 10. M1.3.4 — Edge-case and malformed-input coverage
 
-The generated fixtures in `test/docx-edge-cases.test.ts` cover invalid UTF-8 in optional XML, malformed relationship XML, nested tables mixed with paragraphs inside a table cell, and preservation of tabs and line breaks. These tests complement the package-reader tests for invalid ZIP/XML, prohibited DTD/entity declarations, missing required parts, archive/entry/expansion/XML-part limits, and the structure-extractor tests for headings, lists, hyperlinks, tables, and source order.
+The generated fixtures in `test/docx-edge-cases.test.ts` cover invalid UTF-8 in optional XML, malformed relationship XML, nested tables within table cells, and preservation of tabs and line breaks. These tests complement the package-reader tests for invalid ZIP/XML, prohibited DTD/entity declarations, missing required parts, archive/entry/expansion/XML-part limits, and the structure-extractor tests for headings, lists, hyperlinks, tables, and source order.
 
 Run the focused suite with:
 
