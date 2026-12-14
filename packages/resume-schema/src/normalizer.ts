@@ -161,7 +161,6 @@ export function normalizeResume(input: ResumeNormalizationInput): ResumeNormaliz
     const section = findSection(blocks, key);
     return section ? section.blocks.map((block) => block.id) : [];
   });
-  for (const id of unsupportedSections) consumed.add(id);
 
   const unassignedBlocks = blocks
     .filter((block) => !consumed.has(block.id))
