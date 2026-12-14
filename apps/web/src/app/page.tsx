@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { resumeSchema, type Resume } from '@roviq/resume-schema';
 import type { AtsXrayReport } from '@roviq/document-parser';
+import { matchResumeToJobDescription, type JobMatchReport } from '@roviq/ats-engine';
 import {
   apiRequest,
   clearSession,
@@ -94,6 +95,8 @@ export default function HomePage() {
   const [confidence, setConfidence] = useState<ParseResult['confidence']>({});
   const [warnings, setWarnings] = useState<string[]>([]);
   const [atsXray, setAtsXray] = useState<AtsXrayReport | null>(null);
+  const [jobDescription, setJobDescription] = useState('');
+  const [jobMatch, setJobMatch] = useState<JobMatchReport | null>(null);
   const [unassignedBlocks, setUnassignedBlocks] = useState<ParseResult['unassignedBlocks']>([]);
   const [savedResumes, setSavedResumes] = useState<SavedResume[]>([]);
   const [activeResumeId, setActiveResumeId] = useState<string | null>(null);
@@ -165,6 +168,7 @@ export default function HomePage() {
     setSourceFile(null);
     setWarnings([]);
     setAtsXray(null);
+    setJobMatch(null);
     setUnassignedBlocks([]);
   }
 
@@ -234,6 +238,7 @@ export default function HomePage() {
       setConfidence(payload.confidence);
       setWarnings(payload.warnings);
       setAtsXray(payload.atsXray);
+      setJobMatch(null);
       setUnassignedBlocks(payload.unassignedBlocks);
       setSourceFile(null);
       setActiveResumeId(null);
@@ -368,6 +373,7 @@ export default function HomePage() {
       setConfidence(saved.content?.confidence ?? {});
       setWarnings(saved.content?.warnings ?? []);
       setAtsXray(saved.content?.atsXray ?? null);
+      setJobMatch(null);
       setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
       setActiveResumeId(saved.id);
       setFileName(saved.title);
@@ -503,6 +509,48 @@ export default function HomePage() {
               </article>)}
             </div>
             <details className="mt-4 rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-semibold">What this report cannot verify</summary><ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-5 text-slate-500">{atsXray.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul></details>
+          </section>}
+
+
+          {hasDraft && resume && <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6" aria-label="Job description matching">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Role relevance · M2.3</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">Match against a job description</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Paste the job description to compare its recognized requirements with your resume. Direct skills and evidence found in other sections are shown separately.</p>
+            </div>
+            <label className="mt-5 block text-sm font-semibold" htmlFor="job-description">Job description
+              <textarea id="job-description" rows={8} value={jobDescription} onChange={(event) => { setJobDescription(event.target.value); setJobMatch(null); }} placeholder="Paste the full job description here…" className="mt-2 w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm leading-6 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+            </label>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-slate-500">At least 80 characters. Matching runs locally with a curated skills catalog.</p>
+              <button type="button" onClick={() => {
+                try {
+                  const edited = getEditedResume();
+                  setJobMatch(matchResumeToJobDescription(edited, jobDescription));
+                  setError('');
+                } catch (cause) {
+                  setError(cause instanceof Error ? cause.message : 'Could not compare this job description.');
+                }
+              }} disabled={jobDescription.trim().length < 80} className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">Run JD match</button>
+            </div>
+            {jobMatch && <div className="mt-6 border-t border-slate-100 pt-5">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">JD coverage score</p><p className="mt-1 text-4xl font-semibold tracking-tight text-slate-950">{jobMatch.score}<span className="text-lg text-slate-400">/100</span></p><p className="mt-1 text-sm capitalize text-slate-500">{jobMatch.band} coverage · catalog v{jobMatch.version}</p></div>
+                <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                  <div className="rounded-xl bg-emerald-50 px-3 py-2"><strong className="block text-lg text-emerald-700">{jobMatch.counts.matched}</strong><span className="text-emerald-700">Matched</span></div>
+                  <div className="rounded-xl bg-amber-50 px-3 py-2"><strong className="block text-lg text-amber-700">{jobMatch.counts.partial}</strong><span className="text-amber-700">Partial</span></div>
+                  <div className="rounded-xl bg-rose-50 px-3 py-2"><strong className="block text-lg text-rose-700">{jobMatch.counts.missing}</strong><span className="text-rose-700">Missing</span></div>
+                </div>
+              </div>
+              {jobMatch.requirements.length === 0 ? <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">No terms from the current curated catalog were found in this description. This is not a 0% candidate-fit result; the catalog may not cover this role.</p> : <div className="mt-5 space-y-3">
+                {jobMatch.requirements.map((item) => <article key={item.term} className="rounded-2xl border border-slate-200 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">{item.term}</h3><p className="mt-1 text-xs text-slate-500">{item.category} · {item.priority}</p></div><span className={"rounded-full px-3 py-1 text-xs font-semibold capitalize " + (item.status === 'matched' ? 'bg-emerald-100 text-emerald-800' : item.status === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')}>{item.status}</span></div>
+                  {item.evidence.length > 0 && <p className="mt-2 text-xs text-slate-500">Resume evidence: {item.evidence.join(', ')}</p>}
+                </article>)}
+              </div>}
+              <details className="mt-4 rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-semibold">How to interpret this report</summary><ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-5 text-slate-500">{jobMatch.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul></details>
+              <p className="mt-3 text-xs text-slate-400">Run the comparison again after editing your resume to refresh its evidence.</p>
+            </div>}
           </section>}
 
           {hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">

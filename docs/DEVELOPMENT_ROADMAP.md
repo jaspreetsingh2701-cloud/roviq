@@ -26,8 +26,8 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 ## M2 Delivery Sequence
 
 1. **M2.1 — ATS readiness engine:** deterministic 100-point content rubric, dimension breakdown, actionable findings and evidence paths. **Complete (PR #30 merged).**
-2. **M2.2 — ATS X-Ray:** parser/layout diagnostics for reading order, columns, tables, headers/footers and extraction confidence. **In progress (PR).**
-3. **M2.3 — Job-description match:** extract requirements and compare them against resume evidence with explicit matched, partial and missing terms. **Planned.**
+2. **M2.2 — ATS X-Ray:** parser/layout diagnostics for reading order, columns, tables, headers/footers and extraction confidence. **Complete (PR #31 merged).**
+3. **M2.3 — Job-description match:** curated requirement extraction, weighted coverage and evidence-backed matched/partial/missing terms. **Implementation in PR #32; pending CI and merge.**
 4. **M2.4 — Points Impact:** preview how truthful, user-approved edits change the report; never fabricate qualifications or metrics. **Planned.**
 
 ## Dependency and Security Maintenance
