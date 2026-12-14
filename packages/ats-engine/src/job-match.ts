@@ -142,8 +142,8 @@ export function matchResumeToJobDescription(resume: Resume, jobDescription: stri
     const aliases = entry.aliases.filter((alias) => containsAlias(description, alias));
     if (aliases.length === 0) return [];
     const firstIndex = Math.min(...aliases.map((alias) => description.toLowerCase().indexOf(alias)));
-    const previousBoundary = Math.max(description.lastIndexOf('.', firstIndex), description.lastIndexOf(';', firstIndex), description.lastIndexOf('\\n', firstIndex));
-    const nextCandidates = ['.', ';', '\\n'].map((mark) => description.indexOf(mark, firstIndex)).filter((index) => index >= 0);
+    const previousBoundary = Math.max(description.lastIndexOf('.', firstIndex), description.lastIndexOf(';', firstIndex), description.lastIndexOf('\n', firstIndex));
+    const nextCandidates = ['.', ';', '\n'].map((mark) => description.indexOf(mark, firstIndex)).filter((index) => index >= 0);
     const nextBoundary = nextCandidates.length ? Math.min(...nextCandidates) : description.length;
     const context = description.slice(previousBoundary + 1, nextBoundary);
     const priority: JobRequirementPriority = PREFERRED_CUE.test(context) && !REQUIRED_CUE.test(context) ? 'preferred' : 'required';
