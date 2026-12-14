@@ -47,16 +47,34 @@ export async function POST(request: Request) {
       data: new Uint8Array(await candidate.arrayBuffer()),
     });
 
+    // Normalize from reconstructed PDF lines, not raw PDF.js fragments.
+    // Raw fragments frequently split words and columns into unrelated tokens.
+    // Keep the original fragment IDs attached to every line for traceability.
+    const reconstructedBlocks = parsed.reconstruction?.pages.flatMap((page) =>
+      page.lines.map((line) => ({
+        id: line.id,
+        text: line.text,
+        kind: /^(summary|professional summary|profile|objective|skills|technical skills|core skills|key skills|technical competencies|experience|work experience|employment|professional experience|education|academic|certifications|certificates|projects|personal projects)\\s*:?$/i.test(line.text.trim())
+          ? 'heading' as const
+          : 'paragraph' as const,
+        readingOrder: line.readingOrder,
+        pageNumber: line.pageNumber,
+        sourceBlockIds: line.sourceBlockIds,
+      })),
+    );
     const normalized = normalizeResume({
       fileName: candidate.name,
-      blocks: parsed.pages.flatMap((page) => page.blocks.map((block) => ({
-        id: block.id,
-        text: block.text,
-        kind: block.kind,
-        readingOrder: block.readingOrder,
-        pageNumber: block.pageNumber,
-        ...(block.source?.hyperlinks ? { source: { hyperlinks: block.source.hyperlinks } } : {}),
-      }))),
+      blocks: reconstructedBlocks?.length
+        ? reconstructedBlocks
+        : parsed.pages.flatMap((page) => page.blocks.map((block) => ({
+            id: block.id,
+            text: block.text,
+            kind: block.kind,
+            readingOrder: block.readingOrder,
+            pageNumber: block.pageNumber,
+            sourceBlockIds: [block.id],
+            ...(block.source?.hyperlinks ? { source: { hyperlinks: block.source.hyperlinks } } : {}),
+          }))),
     });
 
     return NextResponse.json({
