@@ -33,8 +33,8 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 ## M3 Delivery Sequence
 
 1. **M3.1 — Immutable version history:** create a snapshot on every save, list prior versions, and restore a prior snapshot as a new version. **Complete (PR #34 merged).**
-2. **M3.2 — Master resume and variants:** separate the canonical profile from job-specific copies. **Implementation in progress.**
-3. **M3.3 — Builder editing experience:** structured section editor and live preview. **Planned.**
+2. **M3.2 — Master resume and variants:** separate the canonical profile from job-specific copies. **Complete (PR #35 merged).**
+3. **M3.3 — Builder editing experience:** structured section editor and live preview. **Implementation in progress.**
 4. **M3.4 — Templates and export:** ATS-friendly templates with PDF/DOCX round-trip checks. **Planned.**
 
 ## Dependency and Security Maintenance
