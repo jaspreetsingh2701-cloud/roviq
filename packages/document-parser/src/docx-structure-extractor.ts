@@ -86,12 +86,6 @@ function attribute(node: unknown, name: string): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-function scalarText(value: unknown): string {
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number') return String(value);
-  return '';
-}
-
 function collectText(value: unknown): string {
   if (Array.isArray(value)) return value.map(collectText).join('');
   if (typeof value === 'string' || typeof value === 'number') return String(value);
