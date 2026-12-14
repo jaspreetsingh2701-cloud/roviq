@@ -19,6 +19,23 @@ model Resume {
   content      Json?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  versions     ResumeVersion[]
 
   @@index([ownerId, updatedAt])
+}
+
+
+// Immutable snapshots make resume edits recoverable and comparable.
+model ResumeVersion {
+  id           String   @id @default(uuid()) @db.Uuid
+  resumeId     String   @db.Uuid
+  version      Int
+  title        String   @db.VarChar(120)
+  schemaVersion Int
+  content      Json?
+  createdAt    DateTime @default(now())
+  resume       Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@unique([resumeId, version])
+  @@index([resumeId, createdAt])
 }
