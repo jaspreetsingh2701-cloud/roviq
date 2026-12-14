@@ -9,9 +9,13 @@ export function GuestPreviewBanner({ onExit }: GuestPreviewBannerProps) {
       className="mt-5 flex flex-col gap-3 rounded-2xl border border-[#d9e4ca] bg-[#f0f4e7] p-4 text-sm text-[#315b3d] sm:flex-row sm:items-start sm:justify-between"
     >
       <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="mt-0.5 text-base">ⓘ</span>
+        <span aria-hidden="true" className="mt-0.5 text-base">
+          ⓘ
+        </span>
         <p className="leading-6">
-          <strong>Guest preview is active.</strong> Parsing and editing run in this app. Saved drafts stay in this browser; cloud sync, account-based version history and private file storage require sign-in.
+          <strong>Guest preview is active.</strong> Parsing and editing run in
+          this app. Saved drafts stay in this browser; cloud sync, account-based
+          version history and private file storage require sign-in.
         </p>
       </div>
       <button
