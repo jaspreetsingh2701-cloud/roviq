@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { UpdateResumeDto } from './dto/update-resume.dto';
 import { PrismaService } from '../database/prisma.service';
@@ -40,12 +40,38 @@ export class ResumesService {
         title: true,
         status: true,
         schemaVersion: true,
+        parentResumeId: true,
         createdAt: true,
         updatedAt: true,
       },
     });
   }
 
+  async createVariant(ownerId: string, masterId: string, title: string) {
+    const master = await this.findOne(ownerId, masterId);
+    if (master.parentResumeId) throw new BadRequestException('Create variants from the master resume, not from another variant.');
+    return this.prisma.$transaction(async (tx) => {
+      const variant = await tx.resume.create({ data: {
+        ownerId, title, status: master.status, schemaVersion: master.schemaVersion,
+        content: master.content === null ? Prisma.JsonNull : (master.content as Prisma.InputJsonValue),
+        parentResumeId: master.id,
+      } });
+      await tx.resumeVersion.create({ data: {
+        resumeId: variant.id, version: 1, title: variant.title, schemaVersion: variant.schemaVersion,
+        content: variant.content === null ? Prisma.JsonNull : (variant.content as Prisma.InputJsonValue),
+      } });
+      return variant;
+    });
+  }
+
+  async findVariants(ownerId: string, masterId: string) {
+    const master = await this.findOne(ownerId, masterId);
+    if (master.parentResumeId) throw new BadRequestException('Variant lists are available from the master resume.');
+    return this.prisma.resume.findMany({
+      where: { ownerId, parentResumeId: masterId }, orderBy: { updatedAt: 'desc' },
+      select: { id: true, title: true, status: true, schemaVersion: true, parentResumeId: true, createdAt: true, updatedAt: true },
+    });
+  }
   async findOne(ownerId: string, id: string) {
     const resume = await this.prisma.resume.findFirst({ where: { id, ownerId } });
     if (!resume) throw new NotFoundException('Resume not found.');
