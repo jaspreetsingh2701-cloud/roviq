@@ -125,6 +125,8 @@ export default function HomePage() {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [notice, setNotice] = useState('');
+  const [currentStep, setCurrentStep] = useState(0);
+  const [parsing, setParsing] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -156,6 +158,23 @@ export default function HomePage() {
     if (!guestMode || typeof window === 'undefined') return;
     const localResumes = readGuestResumes<SavedResume>();
     setSavedResumes(localResumes);
+    try {
+      const raw = window.localStorage.getItem('roviq.workspace.progress');
+      if (raw) {
+        const draft = JSON.parse(raw) as { resume?: unknown; sectionDrafts?: SectionDrafts; fileName?: string; step?: number };
+        const parsed = resumeSchema.safeParse(draft.resume);
+        if (parsed.success && !resume) {
+          setResume(parsed.data);
+          setBaselineResume(parsed.data);
+          setSectionDrafts(draft.sectionDrafts ?? sectionDraftsFromResume(parsed.data));
+          setFileName(draft.fileName ?? '');
+          setCurrentStep(Math.min(Math.max(draft.step ?? 1, 1), 3));
+          setNotice('Your previous browser draft has been restored.');
+        }
+      }
+    } catch {
+      // Ignore an invalid progress snapshot; saved local resumes remain available.
+    }
   }, [guestMode]);
 
   const loadResumeVersions = useCallback(async (current: AuthSession, resumeId: string) => {
@@ -171,6 +190,21 @@ export default function HomePage() {
   }, [session, loadSavedResumes]);
 
   const hasDraft = Boolean(resume);
+
+  useEffect(() => {
+    if (!guestMode || !resume || typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem('roviq.workspace.progress', JSON.stringify({
+        resume,
+        sectionDrafts,
+        fileName,
+        step: currentStep,
+        updatedAt: new Date().toISOString(),
+      }));
+    } catch {
+      setNotice('Browser storage is full. Save a local copy before leaving this page.');
+    }
+  }, [guestMode, resume, sectionDrafts, fileName, currentStep]);
   const activeTitle = useMemo(() => savedResumes.find((item) => item.id === activeResumeId)?.title ?? '', [savedResumes, activeResumeId]);
 
   function chooseFile(next: File | undefined) {
@@ -258,6 +292,8 @@ export default function HomePage() {
   async function parseResume(selectedFile: File) {
     if (busy) return;
     setBusy(true);
+    setParsing(true);
+    setCurrentStep(0);
     setError('');
     setNotice('');
     try {
@@ -278,10 +314,12 @@ export default function HomePage() {
       setUnassignedBlocks(payload.unassignedBlocks);
       setSourceFile(null);
       setActiveResumeId(null);
-      setNotice('Extraction complete. Review every field before saving.');
+      setCurrentStep(1);
+      setNotice('Extraction complete. Review the extracted content before continuing.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Something went wrong while parsing this file.');
     } finally {
+      setParsing(false);
       setBusy(false);
     }
   }
@@ -629,26 +667,26 @@ export default function HomePage() {
   }
 
   if (authLoading) {
-    return <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] text-sm text-slate-500">Loading your workspace…</main>;
+    return <main className="flex min-h-screen items-center justify-center bg-[#F8F6ED] text-sm text-slate-500">Loading your workspace…</main>;
   }
 
   if (!session && !guestMode) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-5 py-12 text-slate-900">
-        <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+      <main className="flex min-h-screen items-center justify-center bg-[#F8F6ED] px-5 py-12 text-slate-900">
+        <section className="w-full max-w-md rounded-3xl border border-[#E6E2D5] bg-[#FFFDF7] p-8 shadow-sm">
           <a href="/" className="flex items-center gap-3" aria-label="Roviq home">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-sm font-bold text-white">R</span>
-            <span className="text-xl font-semibold tracking-tight">roviq<span className="text-indigo-600">.</span></span>
+            <span className="text-xl font-semibold tracking-tight">roviq<span className="text-[#103C27]">.</span></span>
           </a>
-          <p className="mt-9 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">Your resume workspace</p>
+          <p className="mt-9 text-xs font-semibold uppercase tracking-[0.2em] text-[#103C27]">Your resume workspace</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">{authMode === 'signin' ? 'Welcome back.' : 'Create your account.'}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-500">Sign in to review, save and manage your resumes securely.</p>
           <form className="mt-8 space-y-4" onSubmit={handleAuth}>
             <label className="block text-sm font-medium">Email
-              <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+              <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DCCF] px-4 py-3 text-sm outline-none transition focus:border-[#52765D] focus:ring-2 focus:ring-[#E1EBD9]" />
             </label>
             <label className="block text-sm font-medium">Password
-              <input type="password" autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+              <input type="password" autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DCCF] px-4 py-3 text-sm outline-none transition focus:border-[#52765D] focus:ring-2 focus:ring-[#E1EBD9]" />
             </label>
             {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
             {authMessage && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{authMessage}</p>}
@@ -668,44 +706,63 @@ export default function HomePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa] text-slate-900">
-      <header className="border-b border-slate-200/80 bg-white">
+    <main className="min-h-screen bg-[#F8F6ED] text-slate-900">
+      <header className="border-b border-[#E6E2D5]/80 bg-[#FFFDF7]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5 lg:px-10">
           <a href="/" className="flex items-center gap-3" aria-label="Roviq home">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-sm font-bold text-white">R</span>
-            <span className="text-xl font-semibold tracking-tight">roviq<span className="text-indigo-600">.</span></span>
+            <span className="text-xl font-semibold tracking-tight">roviq<span className="text-[#103C27]">.</span></span>
           </a>
           <div className="flex items-center gap-3">
-            {guestMode ? <span className="rounded-full border border-[#d7e1c8] bg-[#f0f4e7] px-3 py-1.5 text-xs font-semibold text-[#315b3d]">Guest preview · Local only</span> : <><span className="hidden text-sm text-slate-500 sm:block">{session?.user.email}</span><button type="button" onClick={handleSignOut} disabled={busy} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Sign out</button></>}
+            {guestMode ? <span className="rounded-full border border-[#d7e1c8] bg-[#f0f4e7] px-3 py-1.5 text-xs font-semibold text-[#315b3d]">Guest preview · Local only</span> : <><span className="hidden text-sm text-slate-500 sm:block">{session?.user.email}</span><button type="button" onClick={handleSignOut} disabled={busy} className="rounded-xl border border-[#E6E2D5] px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Sign out</button></>}
           </div>
         </div>
       </header>
 
+      <div className="mx-auto max-w-7xl px-6 pt-8 lg:px-10">
+        <nav aria-label="Resume creation progress" className="rounded-2xl border border-[#E6E2D5] bg-[#FFFDF7] p-4 sm:p-5">
+          <ol className="grid grid-cols-4 gap-2">
+            {['Upload', 'Review & edit', 'Tailor', 'Preview & save'].map((label, index) => (
+              <li key={label}>
+                <button type="button" onClick={() => { if (index === 0 || hasDraft) setCurrentStep(index); }}
+                  disabled={index > 0 && !hasDraft}
+                  aria-current={currentStep === index ? 'step' : undefined}
+                  className={`flex w-full flex-col gap-2 text-left text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${currentStep === index ? 'text-[#103C27]' : currentStep > index ? 'text-[#52765D]' : 'text-[#718075]'}`}>
+                  <span className={`h-1.5 w-full rounded-full ${currentStep >= index ? 'bg-[#103C27]' : 'bg-[#E6E2D5]'}`} />
+                  <span><span className="mr-1 font-mono text-[10px]">{String(index + 1).padStart(2, '0')}</span>{label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-xs text-[#718075]">{guestMode ? 'Draft progress is saved in this browser automatically.' : 'Your progress is kept while you work. Save to create a version in your account.'}</p>
+        </nav>
+      </div>
+
       <div className="mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-10">
         <section className="min-w-0">
           <div className="mb-8">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-indigo-600">Resume workspace</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#103C27]">Resume workspace</p>
             <h1 className="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Make your experience work harder.</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Upload a resume, review every extracted field, correct the details and save a private copy to your workspace.</p>
             {guestMode && <GuestPreviewBanner onExit={() => { setGuestMode(false); setSavedResumes([]); setError(''); setNotice(''); }} />}
           </div>
 
-          <div
+          {currentStep === 0 && <div
             onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
             onDrop={onDrop}
-            className={`rounded-3xl border-2 border-dashed bg-white p-7 text-center transition sm:p-10 ${dragging ? 'border-indigo-500 bg-indigo-50/60' : 'border-slate-300'}`}
+            className={`rounded-3xl border-2 border-dashed bg-[#FFFDF7] p-7 text-center transition sm:p-10 ${dragging ? 'border-[#52765D] bg-[#F1F4EA]/60' : 'border-[#D6DCCF]'}`}
           >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F1F4EA] text-[#0B2F1E]">
               <svg viewBox="0 0 24 24" fill="none" className="h-7 w-7" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
             </div>
             <h2 className="mt-5 text-lg font-semibold">Drop your resume here</h2>
             <p className="mt-2 text-sm text-slate-500">PDF or DOCX · Maximum 20 MB</p>
             <input ref={inputRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={onFileChange} className="sr-only" aria-label="Choose resume file" />
-            <button type="button" onClick={() => inputRef.current?.click()} className="mt-5 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50">Browse files</button>
-          </div>
+            <button type="button" onClick={() => inputRef.current?.click()} className="mt-5 rounded-xl border border-[#D6DCCF] bg-[#FFFDF7] px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50">Browse files</button>
+          </div>}
 
-          {file && <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          {file && currentStep === 0 && <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-[#E6E2D5] bg-[#FFFDF7] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0"><p className="truncate text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-slate-500">{formatBytes(file.size)}</p></div>
             <p role="status" className="shrink-0 text-sm font-medium text-slate-600">{busy ? 'Extracting resume…' : resume ? 'Extraction complete' : 'Ready to review'}</p>
           </div>}
@@ -713,9 +770,17 @@ export default function HomePage() {
           {error && <p role="alert" className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
           {notice && <p role="status" className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
 
-          {atsXray && <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6" aria-label="ATS X-Ray diagnostics">
+          {parsing && <section role="status" aria-live="polite" className="mt-5 rounded-2xl border border-[#D6DCCF] bg-[#E1EBD9] p-5">
+            <div className="flex items-center gap-3">
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#AAB99F] border-t-[#103C27]" />
+              <div><p className="text-sm font-semibold text-[#103C27]">Reading your resume…</p><p className="mt-1 text-xs text-[#52765D]">Extracting text and identifying sections. This may take a few seconds.</p></div>
+            </div>
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#C9D7BE]"><div className="h-full w-2/3 animate-pulse rounded-full bg-[#103C27]" /></div>
+          </section>}
+
+          {currentStep === 1 && atsXray && <section className="mt-8 rounded-3xl border border-[#E6E2D5] bg-[#FFFDF7] p-6" aria-label="ATS X-Ray diagnostics">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Parser diagnostics · v{atsXray.version}</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">ATS X-Ray</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A transparent view of what the parser could verify in your {atsXray.format.toUpperCase()} file. Warnings are review prompts, not an ATS pass/fail verdict.</p></div>
+              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#103C27]">Parser diagnostics · v{atsXray.version}</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">ATS X-Ray</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A transparent view of what the parser could verify in your {atsXray.format.toUpperCase()} file. Warnings are review prompts, not an ATS pass/fail verdict.</p></div>
               <div className="flex gap-3 text-center text-xs">
                 <div className="rounded-xl bg-emerald-50 px-3 py-2"><strong className="block text-lg text-emerald-700">{atsXray.summary.passed}</strong><span className="text-emerald-700">Passed</span></div>
                 <div className="rounded-xl bg-amber-50 px-3 py-2"><strong className="block text-lg text-amber-700">{atsXray.summary.warnings}</strong><span className="text-amber-700">Review</span></div>
@@ -723,7 +788,7 @@ export default function HomePage() {
               </div>
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {atsXray.diagnostics.map((item) => <article key={item.id} className="rounded-2xl border border-slate-200 p-4">
+              {atsXray.diagnostics.map((item) => <article key={item.id} className="rounded-2xl border border-[#E6E2D5] p-4">
                 <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{item.title}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${item.status === 'warning' ? 'bg-amber-100 text-amber-800' : item.status === 'pass' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>{item.status.replace('-', ' ')}</span></div>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{item.summary}</p>
                 {item.evidence.length > 0 && <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-500">{item.evidence.map((evidence, index) => <li key={index}>• {evidence}</li>)}</ul>}
@@ -734,9 +799,9 @@ export default function HomePage() {
           </section>}
 
 
-          {hasDraft && resume && baselineResume && <section className="mt-8 rounded-3xl border border-indigo-100 bg-white p-6" aria-label="ATS points impact preview">
+          {currentStep === 2 && hasDraft && resume && baselineResume && <section className="mt-8 rounded-3xl border border-[#E1EBD9] bg-[#FFFDF7] p-6" aria-label="ATS points impact preview">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Edit simulation · M2.4</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#103C27]">Edit simulation · M2.4</p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight">Points Impact</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Compare your current draft with the version you opened or extracted. This preview does not save or automatically change your resume.</p>
             </div>
@@ -747,7 +812,7 @@ export default function HomePage() {
               } catch (cause) {
                 setError(cause instanceof Error ? cause.message : 'Could not preview this edit.');
               }
-            }} className="mt-5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Preview points impact</button>
+            }} className="mt-5 rounded-xl bg-[#103C27] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0B2F1E]">Preview points impact</button>
             {pointsImpact && <div className="mt-6 border-t border-slate-100 pt-5">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Starting score</p><p className="mt-1 text-3xl font-semibold">{pointsImpact.beforeScore}<span className="text-base text-slate-400">/100</span></p></div>
@@ -762,14 +827,14 @@ export default function HomePage() {
             </div>}
           </section>}
 
-          {hasDraft && resume && <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6" aria-label="Job description matching">
+          {hasDraft && resume && <section className="mt-8 rounded-3xl border border-[#E6E2D5] bg-[#FFFDF7] p-6" aria-label="Job description matching">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Role relevance · M2.3</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#103C27]">Role relevance · M2.3</p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight">Match against a job description</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Paste the job description to compare its recognized requirements with your resume. Direct skills and evidence found in other sections are shown separately.</p>
             </div>
             <label className="mt-5 block text-sm font-semibold" htmlFor="job-description">Job description
-              <textarea id="job-description" rows={8} value={jobDescription} onChange={(event) => { setJobDescription(event.target.value); setJobMatch(null); setPointsImpact(null); }} placeholder="Paste the full job description here…" className="mt-2 w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm leading-6 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+              <textarea id="job-description" rows={8} value={jobDescription} onChange={(event) => { setJobDescription(event.target.value); setJobMatch(null); setPointsImpact(null); }} placeholder="Paste the full job description here…" className="mt-2 w-full rounded-2xl border border-[#D6DCCF] px-4 py-3 text-sm leading-6 outline-none focus:border-[#52765D] focus:ring-2 focus:ring-[#E1EBD9]" />
             </label>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500">At least 80 characters. Matching runs locally with a curated skills catalog.</p>
@@ -781,7 +846,7 @@ export default function HomePage() {
                 } catch (cause) {
                   setError(cause instanceof Error ? cause.message : 'Could not compare this job description.');
                 }
-              }} disabled={jobDescription.trim().length < 80} className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">Run JD match</button>
+              }} disabled={jobDescription.trim().length < 80} className="rounded-xl bg-[#103C27] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0B2F1E] disabled:cursor-not-allowed disabled:opacity-50">Run JD match</button>
             </div>
             {jobMatch && <div className="mt-6 border-t border-slate-100 pt-5">
               <div className="flex flex-wrap items-end justify-between gap-4">
@@ -793,7 +858,7 @@ export default function HomePage() {
                 </div>
               </div>
               {jobMatch.requirements.length === 0 ? <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">No terms from the current curated catalog were found in this description. This is not a 0% candidate-fit result; the catalog may not cover this role.</p> : <div className="mt-5 space-y-3">
-                {jobMatch.requirements.map((item) => <article key={item.term} className="rounded-2xl border border-slate-200 p-4">
+                {jobMatch.requirements.map((item) => <article key={item.term} className="rounded-2xl border border-[#E6E2D5] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">{item.term}</h3><p className="mt-1 text-xs text-slate-500">{item.category} · {item.priority}</p></div><span className={"rounded-full px-3 py-1 text-xs font-semibold capitalize " + (item.status === 'matched' ? 'bg-emerald-100 text-emerald-800' : item.status === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')}>{item.status}</span></div>
                   {item.evidence.length > 0 && <p className="mt-2 text-xs text-slate-500">Resume evidence: {item.evidence.join(', ')}</p>}
                 </article>)}
@@ -803,93 +868,101 @@ export default function HomePage() {
             </div>}
           </section>}
 
-          {hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">
+          {currentStep === 1 && hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2><p className="mt-1 text-xs text-slate-500">{guestMode ? 'Local browser draft · not synced to an account' : activeResumeId && savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId ? 'Job-specific variant · edits are isolated from the master' : activeResumeId ? 'Master resume · canonical source for job-specific variants' : 'Unsaved draft'}</p></div>
-              <button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : guestMode ? activeResumeId ? 'Save local changes' : 'Save locally' : activeResumeId ? 'Save changes' : 'Confirm & save resume'}</button>
+              <button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-[#103C27] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#0B2F1E] disabled:opacity-60">{busy ? 'Saving…' : guestMode ? activeResumeId ? 'Save local changes' : 'Save locally' : activeResumeId ? 'Save changes' : 'Confirm & save resume'}</button>
             </div>
 
-            {activeResumeId && !guestMode && !savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId && <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-slate-900">Master resume</p><p className="mt-1 text-xs text-slate-600">Create a separate copy for a role or employer. The master remains unchanged.</p></div><button type="button" disabled={busy} onClick={createResumeVariant} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">Create job-specific variant</button></div></div>}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            {activeResumeId && !guestMode && !savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId && <div className="rounded-2xl border border-[#E1EBD9] bg-[#F1F4EA]/60 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-slate-900">Master resume</p><p className="mt-1 text-xs text-slate-600">Create a separate copy for a role or employer. The master remains unchanged.</p></div><button type="button" disabled={busy} onClick={createResumeVariant} className="rounded-xl bg-[#103C27] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0B2F1E] disabled:opacity-60">Create job-specific variant</button></div></div>}
+            <div className="rounded-2xl border border-[#E6E2D5] bg-[#FFFDF7] p-5">
               <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Contact details</h3><span className="text-xs text-slate-400">Name: {confidence.name ?? 'review'} · Email: {confidence.email ?? 'review'}</span></div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="text-sm font-medium">Full name<input value={resume.basics.name} onChange={(event) => updateBasics('name', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
-                <label className="text-sm font-medium">Email<input type="email" value={resume.basics.email} onChange={(event) => updateBasics('email', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
-                <label className="text-sm font-medium">Phone<input value={resume.basics.phone} onChange={(event) => updateBasics('phone', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
-                <label className="text-sm font-medium">Location<input value={resume.basics.location} onChange={(event) => updateBasics('location', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
+                <label className="text-sm font-medium">Full name<input value={resume.basics.name} onChange={(event) => updateBasics('name', event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DCCF] px-3 py-2.5 font-normal outline-none focus:border-[#52765D]" /></label>
+                <label className="text-sm font-medium">Email<input type="email" value={resume.basics.email} onChange={(event) => updateBasics('email', event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DCCF] px-3 py-2.5 font-normal outline-none focus:border-[#52765D]" /></label>
+                <label className="text-sm font-medium">Phone<input value={resume.basics.phone} onChange={(event) => updateBasics('phone', event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DCCF] px-3 py-2.5 font-normal outline-none focus:border-[#52765D]" /></label>
+                <label className="text-sm font-medium">Location<input value={resume.basics.location} onChange={(event) => updateBasics('location', event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DCCF] px-3 py-2.5 font-normal outline-none focus:border-[#52765D]" /></label>
               </div>
-              <label className="mt-4 block text-sm font-medium">Links <span className="font-normal text-slate-400">(one per line)</span><textarea rows={3} value={resume.basics.links.join('\n')} onChange={(event) => updateLinks(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-mono text-sm font-normal outline-none focus:border-indigo-500" /></label>
+              <label className="mt-4 block text-sm font-medium">Links <span className="font-normal text-slate-400">(one per line)</span><textarea rows={3} value={resume.basics.links.join('\n')} onChange={(event) => updateLinks(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DCCF] px-3 py-2.5 font-mono text-sm font-normal outline-none focus:border-[#52765D]" /></label>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="rounded-2xl border border-[#E6E2D5] bg-[#FFFDF7] p-5">
               <h3 className="font-semibold">Professional summary</h3>
-              <textarea rows={5} value={resume.summary} onChange={(event) => { setJobMatch(null); setPointsImpact(null); setResume((current) => current ? { ...current, summary: event.target.value } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm leading-6 outline-none focus:border-indigo-500" placeholder="Write a concise professional summary…" />
+              <textarea rows={5} value={resume.summary} onChange={(event) => { setJobMatch(null); setPointsImpact(null); setResume((current) => current ? { ...current, summary: event.target.value } : current); }} className="mt-3 w-full rounded-xl border border-[#D6DCCF] px-3 py-2.5 text-sm leading-6 outline-none focus:border-[#52765D]" placeholder="Write a concise professional summary…" />
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="rounded-2xl border border-[#E6E2D5] bg-[#FFFDF7] p-5">
               <h3 className="font-semibold">Skills</h3>
               <p className="mt-1 text-xs text-slate-500">Separate skills with commas.</p>
-              <textarea rows={3} value={resume.skills.join(', ')} onChange={(event) => { setJobMatch(null); setPointsImpact(null); setResume((current) => current ? { ...current, skills: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) } : current); }} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
+              <textarea rows={3} value={resume.skills.join(', ')} onChange={(event) => { setJobMatch(null); setPointsImpact(null); setResume((current) => current ? { ...current, skills: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) } : current); }} className="mt-3 w-full rounded-xl border border-[#D6DCCF] px-3 py-2.5 text-sm outline-none focus:border-[#52765D]" />
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Work history & other sections</h3><p className="mt-1 text-sm leading-6 text-slate-500">Edit each entry as a form. Your original extracted content stays available in the advanced editor.</p></div><span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Structured editor</span></div>
+            <div className="rounded-2xl border border-[#E6E2D5] bg-[#FFFDF7] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Work history & other sections</h3><p className="mt-1 text-sm leading-6 text-slate-500">Edit each entry as a form. Your original extracted content stays available in the advanced editor.</p></div><span className="rounded-full bg-[#F1F4EA] px-3 py-1 text-xs font-semibold text-[#0B2F1E]">Structured editor</span></div>
               <div className="mt-5 space-y-5">
                 {SECTION_KEYS.map((key) => {
                   let entries: Record<string, unknown>[] = [];
                   try { entries = JSON.parse(sectionDrafts[key]) as Record<string, unknown>[]; } catch { /* Advanced JSON editor can repair malformed input. */ }
                   return <section key={key} className="border-t border-slate-100 pt-4 first:border-0 first:pt-0">
-                    <div className="flex items-center justify-between gap-3"><h4 className="text-sm font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')} <span className="text-xs font-normal text-slate-400">({entries.length})</span></h4><button type="button" onClick={() => addSectionItem(key)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Add entry</button></div>
-                    {entries.length ? <div className="mt-3 space-y-3">{entries.map((entry, index) => <div key={index} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                    <div className="flex items-center justify-between gap-3"><h4 className="text-sm font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')} <span className="text-xs font-normal text-slate-400">({entries.length})</span></h4><button type="button" onClick={() => addSectionItem(key)} className="rounded-lg border border-[#E6E2D5] px-3 py-1.5 text-xs font-semibold text-[#0B2F1E] hover:bg-[#F1F4EA]">Add entry</button></div>
+                    {entries.length ? <div className="mt-3 space-y-3">{entries.map((entry, index) => <div key={index} className="rounded-xl border border-[#E6E2D5] bg-slate-50/70 p-3">
                       <div className="mb-3 flex items-center justify-between"><p className="text-xs font-semibold text-slate-500">Entry {index + 1}</p><button type="button" onClick={() => removeSectionItem(key, index)} className="text-xs font-medium text-rose-600 hover:text-rose-800">Remove</button></div>
                       <div className="grid gap-3 sm:grid-cols-2">{Object.entries(entry).map(([field, value]) => <label key={field} className="min-w-0 text-xs font-semibold capitalize text-slate-600">{field.replace(/([A-Z])/g, ' $1')}
-                        {typeof value === 'boolean' ? <select value={String(value)} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"><option value="true">Yes</option><option value="false">No</option></select> : typeof value === 'object' && value !== null ? <textarea rows={2} value={JSON.stringify(value)} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /> : <input value={String(value ?? '')} type={typeof value === 'number' ? 'number' : 'text'} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" />}
+                        {typeof value === 'boolean' ? <select value={String(value)} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#D6DCCF] bg-[#FFFDF7] px-3 py-2 text-sm font-normal"><option value="true">Yes</option><option value="false">No</option></select> : typeof value === 'object' && value !== null ? <textarea rows={2} value={JSON.stringify(value)} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#D6DCCF] bg-[#FFFDF7] px-3 py-2 text-sm font-normal" /> : <input value={String(value ?? '')} type={typeof value === 'number' ? 'number' : 'text'} onChange={(event) => updateSectionItem(key, index, field, event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#D6DCCF] bg-[#FFFDF7] px-3 py-2 text-sm font-normal" />}
                       </label>)}</div>
                     </div>)}</div> : <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">No entries yet. Add one to start building this section.</p>}
                   </section>;
                 })}
               </div>
-              <details className="mt-5 rounded-xl border border-dashed border-slate-300 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-600">Advanced JSON editor</summary><p className="mt-2 text-xs text-slate-500">Use this for fields not covered by the form. Each section must remain a JSON array of objects.</p><div className="mt-3 space-y-3">{SECTION_KEYS.map((key) => <label key={key} className="block text-xs font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')}<textarea spellCheck={false} rows={5} value={sectionDrafts[key]} onChange={(event) => updateSectionDraft(key, event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs font-normal" /></label>)}</div></details>
+              <details className="mt-5 rounded-xl border border-dashed border-[#D6DCCF] p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-600">Advanced JSON editor</summary><p className="mt-2 text-xs text-slate-500">Use this for fields not covered by the form. Each section must remain a JSON array of objects.</p><div className="mt-3 space-y-3">{SECTION_KEYS.map((key) => <label key={key} className="block text-xs font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')}<textarea spellCheck={false} rows={5} value={sectionDrafts[key]} onChange={(event) => updateSectionDraft(key, event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#D6DCCF] bg-slate-50 px-3 py-2 font-mono text-xs font-normal" /></label>)}</div></details>
             </div>
 
-            <div className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">Live preview</p><h3 className="mt-1 text-lg font-bold text-slate-900">{resume.basics.name || 'Your name'}</h3></div><span className="text-[10px] font-medium text-slate-400">Updates as you edit</span></div>
+            <div className="rounded-2xl border border-[#E1EBD9] bg-[#FFFDF7] p-5 shadow-sm">
+              <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#103C27]">Live preview</p><h3 className="mt-1 text-lg font-bold text-slate-900">{resume.basics.name || 'Your name'}</h3></div><span className="text-[10px] font-medium text-slate-400">Updates as you edit</span></div>
               <p className="mt-1 text-xs text-slate-500">{[resume.basics.email, resume.basics.phone, resume.basics.location].filter(Boolean).join(' · ')}</p>
-              {resume.basics.links.length > 0 && <p className="mt-1 break-words text-xs text-indigo-700">{resume.basics.links.join(' · ')}</p>}
-              {resume.summary && <div className="mt-4 border-t border-slate-200 pt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Summary</h4><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-700">{resume.summary}</p></div>}
+              {resume.basics.links.length > 0 && <p className="mt-1 break-words text-xs text-[#0B2F1E]">{resume.basics.links.join(' · ')}</p>}
+              {resume.summary && <div className="mt-4 border-t border-[#E6E2D5] pt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Summary</h4><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-700">{resume.summary}</p></div>}
               {resume.skills.length > 0 && <div className="mt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Skills</h4><p className="mt-1 text-xs leading-5 text-slate-700">{resume.skills.join(' · ')}</p></div>}
               {SECTION_KEYS.map((key) => { let items: Record<string, unknown>[] = []; try { items = JSON.parse(sectionDrafts[key]) as Record<string, unknown>[]; } catch { /* Invalid drafts are shown in the editor. */ } return items.length ? <div key={key} className="mt-3 border-t border-slate-100 pt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{key.replace(/([A-Z])/g, ' $1')}</h4><div className="mt-2 space-y-2">{items.map((item, index) => <div key={index}><p className="text-xs font-semibold text-slate-800">{String(item.role ?? item.degree ?? item.name ?? item.title ?? item.position ?? '')}</p><p className="text-xs text-slate-600">{[item.company, item.institution, item.issuer, item.location, item.startDate, item.endDate].filter(Boolean).map(String).join(' · ')}</p>{item.description ? <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{String(item.description)}</p> : null}</div>)}</div></div> : null; })}
             </div>
             {(() => { try { return <ResumeExportPanel resume={getEditedResume()} />; } catch { return <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Fix invalid section JSON before exporting this draft.</p>; } })()}
             {warnings.length > 0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5"><p className="text-sm font-semibold text-amber-900">Review notes</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
-            {unassignedBlocks.length > 0 && <details className="rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-semibold">Unclassified content ({unassignedBlocks.length} blocks)</summary><div className="mt-4 space-y-3">{unassignedBlocks.map((block) => <p key={block.blockId} className="border-l-2 border-slate-200 pl-3 text-sm leading-6 text-slate-600">{block.text}</p>)}</div></details>}
+            {unassignedBlocks.length > 0 && <details className="rounded-2xl border border-[#E6E2D5] bg-[#FFFDF7] p-5"><summary className="cursor-pointer text-sm font-semibold">Unclassified content ({unassignedBlocks.length} blocks)</summary><div className="mt-4 space-y-3">{unassignedBlocks.map((block) => <p key={block.blockId} className="border-l-2 border-[#E6E2D5] pl-3 text-sm leading-6 text-slate-600">{block.text}</p>)}</div></details>}
             {sourceFile && <p className="text-xs text-slate-500">Original file stored privately: {sourceFile.name}</p>}
-            <div className="flex justify-end"><button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : guestMode ? 'Save locally' : 'Confirm & save resume'}</button></div>
+            <div className="flex justify-end"><button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-[#103C27] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0B2F1E] disabled:opacity-60">{busy ? 'Saving…' : guestMode ? 'Save locally' : 'Confirm & save resume'}</button></div>
           </section>}
+          {hasDraft && !parsing && <div className="mt-8 flex items-center justify-between gap-3 border-t border-[#E6E2D5] pt-5">
+            <button type="button" onClick={() => setCurrentStep((step) => Math.max(0, step - 1))} disabled={currentStep === 0}
+              className="rounded-full border border-[#D6DCCF] px-5 py-2.5 text-sm font-semibold text-[#103C27] transition hover:bg-[#E1EBD9] disabled:opacity-40">Back</button>
+            <span className="text-xs text-[#718075]">Step {currentStep + 1} of 4</span>
+            {currentStep < 3
+              ? <button type="button" onClick={() => setCurrentStep((step) => Math.min(3, step + 1))} className="rounded-full bg-[#103C27] px-5 py-2.5 text-sm font-semibold text-[#FFFDF7] transition hover:bg-[#0B2F1E]">Continue</button>
+              : <button type="button" onClick={saveResume} disabled={busy} className="rounded-full bg-[#103C27] px-5 py-2.5 text-sm font-semibold text-[#FFFDF7] transition hover:bg-[#0B2F1E] disabled:opacity-50">{busy ? 'Saving…' : guestMode ? 'Save draft locally' : 'Save resume'}</button>}
+          </div>}
         </section>
 
         <aside className="space-y-4 lg:pt-2">
           <div className="rounded-3xl bg-slate-950 p-6 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">Your workspace</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D8E98A]">Your workspace</p>
             <h2 className="mt-3 text-2xl font-semibold">{savedResumes.length} saved {savedResumes.length === 1 ? 'resume' : 'resumes'}</h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">{guestMode ? 'Drafts are stored only in this browser. Sign in to enable secure cloud storage.' : 'Your drafts are private to your account. Open one to continue editing.'}</p>
           </div>
-          <div className="rounded-3xl border border-slate-200 bg-white p-5">
+          <div className="rounded-3xl border border-[#E6E2D5] bg-[#FFFDF7] p-5">
             <h2 className="font-semibold">Saved resumes</h2>
             {savedResumes.length ? <ul className="mt-4 space-y-2">{savedResumes.map((item) => <li key={item.id} className="rounded-xl border border-slate-100 p-3">
               <button type="button" disabled={busy} onClick={() => openSavedResume(item.id)} className="block w-full text-left"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{guestMode ? 'LOCAL' : item.parentResumeId ? 'VARIANT' : 'MASTER'}</span><span className="mt-1 block text-xs text-slate-400">Updated {new Date(item.updatedAt ?? '').toLocaleDateString()}</span></button>
               <button type="button" disabled={busy} onClick={() => deleteResume(item.id)} className="mt-2 text-xs text-rose-600 hover:text-rose-800">Delete</button>
             </li>)}</ul> : <p className="mt-3 text-sm leading-6 text-slate-500">No saved resumes yet. Upload a file to create your first draft.</p>}
           </div>
-          {activeResumeId && !guestMode && <div className="rounded-3xl border border-slate-200 bg-white p-5">
+          {activeResumeId && !guestMode && <div className="rounded-3xl border border-[#E6E2D5] bg-[#FFFDF7] p-5">
             <h2 className="font-semibold">Version history</h2>
             <p className="mt-1 text-xs leading-5 text-slate-500">Every save creates a snapshot. Restoring an older version adds a new version; it never deletes later history.</p>
             {resumeVersions.length ? <ol className="mt-4 space-y-3">{resumeVersions.map((item) => <li key={item.id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0">
               <div><p className="text-sm font-medium">Version {item.version}</p><p className="text-xs text-slate-400">{new Date(item.createdAt).toLocaleString()}</p></div>
-              <button type="button" disabled={busy || item.version === resumeVersions[0]?.version} onClick={() => restoreResumeVersion(item.id)} className="shrink-0 text-xs font-semibold text-indigo-600 hover:text-indigo-800 disabled:opacity-40">Restore</button>
+              <button type="button" disabled={busy || item.version === resumeVersions[0]?.version} onClick={() => restoreResumeVersion(item.id)} className="shrink-0 text-xs font-semibold text-[#103C27] hover:text-[#103C27] disabled:opacity-40">Restore</button>
             </li>)}</ol> : <p className="mt-3 text-sm text-slate-500">No saved snapshots yet.</p>}
           </div>}
-          <div className="rounded-3xl border border-slate-200 bg-white p-5">
+          <div className="rounded-3xl border border-[#E6E2D5] bg-[#FFFDF7] p-5">
             <p className="text-sm font-semibold">Built on evidence</p>
             <p className="mt-2 text-sm leading-6 text-slate-500">Roviq keeps uncertain content visible and does not invent employers, dates, qualifications or achievements.</p>
           </div>
