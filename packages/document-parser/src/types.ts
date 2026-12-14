@@ -30,6 +30,17 @@ export type TextBlockKind =
 // A block is the smallest useful text/layout unit exposed to later ATS checks.
 // readingOrder preserves the parser's observed sequence instead of guessing a new one.
 export interface ExtractedTextBlock {
+  /** Original format location; DOCX paths preserve the OOXML source and table-cell context. */
+  readonly source?: {
+    readonly part: string;
+    readonly element: string;
+    readonly containerPath?: string;
+    readonly hyperlinks?: readonly {
+      readonly text: string;
+      readonly target?: string;
+      readonly targetMode?: string;
+    }[];
+  };
   readonly id: string;
   readonly text: string;
   readonly pageNumber: number;
@@ -50,7 +61,9 @@ export type ParserWarningCode =
   | 'LOW_TEXT_DENSITY'
   | 'READING_ORDER_UNCERTAIN'
   | 'UNSUPPORTED_ELEMENTS_SKIPPED'
-  | 'PAGE_TEXT_MISSING';
+  | 'PAGE_TEXT_MISSING'
+  | 'SEMANTIC_RECONCILIATION_MISMATCH'
+  | 'MAMMOTH_CONVERSION_WARNING';
 
 export interface ParserWarning {
   readonly code: ParserWarningCode;

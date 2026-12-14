@@ -1,4 +1,6 @@
 // Keep one public entry point so applications do not depend on internal file paths.
+export { DocxDocumentParser } from './docx-document-parser.js';
+export type { DocxDocumentParserOptions } from './docx-document-parser.js';
 export { DocxPackageReader } from './docx-package-reader.js';
 export { DocxStructureExtractor } from './docx-structure-extractor.js';
 export { DocxSemanticMapper } from './docx-semantic-mapper.js';
