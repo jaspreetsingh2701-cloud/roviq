@@ -80,16 +80,14 @@ export function ResumeDocument({ resume, template = 'classic' }: { resume: Resum
 
   return <div className={`resume-document resume-document--${template}`}>
     {pages.map((pageBlocks, pageIndex) => {
-      let activeSection = '';
       return <article className="resume-document-page" key={pageIndex} aria-label={`Resume page ${pageIndex + 1}`}>
         {pageIndex === 0 && <header className="resume-document-header">
           <h1>{resume.basics.name || 'Your name'}</h1>
           <p>{[resume.basics.email, resume.basics.phone, resume.basics.location].filter(Boolean).join(' · ')}</p>
           {resume.basics.links.length > 0 && <p>{resume.basics.links.join(' · ')}</p>}
         </header>}
-        {pageBlocks.map((block) => <section className="resume-document-section" key={block.id}>
-          {block.section && block.section !== activeSection && <h2>{block.section}</h2>}
-          {block.section && (activeSection = block.section)}
+        {pageBlocks.map((block, blockIndex) => <section className="resume-document-section" key={block.id}>
+          {block.section && block.section !== pageBlocks[blockIndex - 1]?.section && <h2>{block.section}</h2>}
           {block.content}
         </section>)}
         <footer className="resume-document-footer"><span>{resume.basics.name || 'Resume'}</span><span>{pageIndex + 1} / {pages.length}</span></footer>
