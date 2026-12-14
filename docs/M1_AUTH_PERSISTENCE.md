@@ -22,6 +22,7 @@ Authorization: Bearer <supabase-access-token>
 | POST | `/api/resumes` | Create a draft resume |
 | GET | `/api/resumes` | List the signed-in user's resumes |
 | GET | `/api/resumes/:id` | Read one owned resume |
+| PATCH | `/api/resumes/:id` | Update one owned resume title or content |
 | DELETE | `/api/resumes/:id` | Delete one owned resume |
 
 Create body:
@@ -46,4 +47,4 @@ The Storage bucket is private. Object paths must begin with the authenticated us
 
 ## Scope and next step
 
-This PR establishes identity, ownership-aware persistence, and private bucket policies. The existing Next.js parse-preview route remains temporary and does not persist uploads. The next increment will move upload, parsing, and confirmed extraction into the authenticated API workflow.
+This milestone establishes identity, ownership-aware persistence, and private bucket policies. The web workspace uses the public anon key and the signed-in user's access token; the service-role key is never sent to the browser. See [M1_EDITABLE_REVIEW.md](./M1_EDITABLE_REVIEW.md) for the authenticated upload, review, and save workflow.

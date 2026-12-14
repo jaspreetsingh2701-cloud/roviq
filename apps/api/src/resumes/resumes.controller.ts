@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Req,
@@ -13,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { AuthenticatedRequest, SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { CreateResumeDto } from './dto/create-resume.dto';
+import { UpdateResumeDto } from './dto/update-resume.dto';
 import { ResumesService } from './resumes.service';
 
 @Controller('resumes')
@@ -36,6 +38,15 @@ export class ResumesController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
     return this.resumesService.findOne(request.user.id, id);
+  }
+
+  @Patch(':id')
+  update(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: UpdateResumeDto,
+  ) {
+    return this.resumesService.update(request.user.id, id, body);
   }
 
   @Delete(':id')

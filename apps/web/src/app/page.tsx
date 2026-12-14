@@ -1,39 +1,142 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { resumeSchema, type Resume } from '@roviq/resume-schema';
+import {
+  apiRequest,
+  clearSession,
+  deleteStoredResumeFile,
+  readSession,
+  refreshSession,
+  saveSession,
+  signIn,
+  signOut,
+  signUp,
+  uploadResumeFile,
+  type AuthSession,
+} from '@/lib/roviq-client';
 
 interface ParseResult {
   file: { name: string; format: 'pdf' | 'docx'; pageCount: number };
-  parser: { name: string; version: string };
   extractedText: string;
-  pages: { pageNumber: number; text: string; blocks: number }[];
-  resume: {
-    basics: { name: string; email: string; phone: string; links: string[] };
-    summary: string;
-    skills: string[];
-  };
+  resume: Resume;
   confidence: Record<string, 'high' | 'medium' | 'low' | 'not-found'>;
   unassignedBlocks: { blockId: string; text: string; reason: string }[];
   warnings: string[];
 }
 
+interface SavedResume {
+  id: string;
+  title: string;
+  status: string;
+  schemaVersion: number;
+  updatedAt: string;
+  content?: {
+    resume?: unknown;
+    sourceFile?: StoredFile;
+    confidence?: ParseResult['confidence'];
+    warnings?: string[];
+    unassignedBlocks?: ParseResult['unassignedBlocks'];
+  } | null;
+}
+
+interface StoredFile {
+  bucket: string;
+  path: string;
+  name: string;
+  mimeType: string;
+  size: number;
+}
+
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const SECTION_KEYS = ['experience', 'education', 'certifications', 'projects', 'customSections'] as const;
+type SectionKey = (typeof SECTION_KEYS)[number];
+type SectionDrafts = Record<SectionKey, string>;
+
+const EMPTY_DRAFTS: SectionDrafts = {
+  experience: '[]',
+  education: '[]',
+  certifications: '[]',
+  projects: '[]',
+  customSections: '[]',
+};
 
 function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function sectionDraftsFromResume(resume: Resume): SectionDrafts {
+  return {
+    experience: JSON.stringify(resume.experience, null, 2),
+    education: JSON.stringify(resume.education, null, 2),
+    certifications: JSON.stringify(resume.certifications, null, 2),
+    projects: JSON.stringify(resume.projects, null, 2),
+    customSections: JSON.stringify(resume.customSections, null, 2),
+  };
+}
+
 export default function HomePage() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authMessage, setAuthMessage] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [result, setResult] = useState<ParseResult | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [resume, setResume] = useState<Resume | null>(null);
+  const [sectionDrafts, setSectionDrafts] = useState<SectionDrafts>(EMPTY_DRAFTS);
+  const [sourceFile, setSourceFile] = useState<StoredFile | null>(null);
+  const [confidence, setConfidence] = useState<ParseResult['confidence']>({});
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [unassignedBlocks, setUnassignedBlocks] = useState<ParseResult['unassignedBlocks']>([]);
+  const [savedResumes, setSavedResumes] = useState<SavedResume[]>([]);
+  const [activeResumeId, setActiveResumeId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    async function restoreSession() {
+      try {
+        const stored = readSession();
+        if (!stored) return;
+        const valid = stored.expires_at < Math.floor(Date.now() / 1000) + 60
+          ? await refreshSession(stored)
+          : stored;
+        if (mounted) setSession(valid);
+      } catch {
+        clearSession();
+        if (mounted) setSession(null);
+      } finally {
+        if (mounted) setAuthLoading(false);
+      }
+    }
+    void restoreSession();
+    return () => { mounted = false; };
+  }, []);
+
+  const loadSavedResumes = useCallback(async (current: AuthSession) => {
+    const items = await apiRequest<SavedResume[]>('/resumes', current);
+    setSavedResumes(items);
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    void loadSavedResumes(session).catch((cause: unknown) => {
+      setError(cause instanceof Error ? cause.message : 'Could not load saved resumes.');
+    });
+  }, [session, loadSavedResumes]);
+
+  const hasDraft = Boolean(resume);
+  const activeTitle = useMemo(() => savedResumes.find((item) => item.id === activeResumeId)?.title ?? '', [savedResumes, activeResumeId]);
 
   function chooseFile(next: File | undefined) {
     setError('');
-    setResult(null);
+    setNotice('');
     if (!next) return;
     const extension = next.name.split('.').pop()?.toLowerCase();
     if (!['pdf', 'docx'].includes(extension ?? '')) {
@@ -52,6 +155,12 @@ export default function HomePage() {
       return;
     }
     setFile(next);
+    setFileName(next.name);
+    setResume(null);
+    setActiveResumeId(null);
+    setSourceFile(null);
+    setWarnings([]);
+    setUnassignedBlocks([]);
   }
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -64,18 +173,65 @@ export default function HomePage() {
     chooseFile(event.dataTransfer.files?.[0]);
   }
 
+  async function handleAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    setAuthMessage('');
+    try {
+      const next = authMode === 'signin'
+        ? await signIn(email.trim(), password)
+        : await signUp(email.trim(), password);
+      setPassword('');
+      if (!next) {
+        setAuthMessage('Account created. Check your email to confirm your address, then sign in.');
+        return;
+      }
+      saveSession(next);
+      setSession(next);
+      setAuthMessage(authMode === 'signup' ? 'Account created and signed in.' : 'Signed in successfully.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Authentication failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSignOut() {
+    if (!session) return;
+    setBusy(true);
+    try {
+      await signOut(session);
+    } finally {
+      clearSession();
+      setSession(null);
+      setSavedResumes([]);
+      setResume(null);
+      setActiveResumeId(null);
+      setBusy(false);
+    }
+  }
+
   async function parseResume() {
     if (!file || busy) return;
     setBusy(true);
     setError('');
-    setResult(null);
+    setNotice('');
     try {
       const body = new FormData();
       body.append('file', file);
       const response = await fetch('/api/resume/parse', { method: 'POST', body });
-      const payload = await response.json();
+      const payload = (await response.json()) as ParseResult & { error?: string };
       if (!response.ok) throw new Error(payload.error ?? 'Resume parsing failed.');
-      setResult(payload as ParseResult);
+      const validated = resumeSchema.parse(payload.resume);
+      setResume(validated);
+      setSectionDrafts(sectionDraftsFromResume(validated));
+      setConfidence(payload.confidence);
+      setWarnings(payload.warnings);
+      setUnassignedBlocks(payload.unassignedBlocks);
+      setSourceFile(null);
+      setActiveResumeId(null);
+      setNotice('Extraction complete. Review every field before saving.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Something went wrong while parsing this file.');
     } finally {
@@ -83,102 +239,307 @@ export default function HomePage() {
     }
   }
 
-  return (
-    <main className="min-h-screen bg-[#f7f8fa] text-slate-900">
-      <header className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
+  function updateBasics(field: 'name' | 'email' | 'phone' | 'location', value: string) {
+    setResume((current) => current ? {
+      ...current,
+      basics: { ...current.basics, [field]: value },
+    } : current);
+  }
+
+  function updateLinks(value: string) {
+    setResume((current) => current ? {
+      ...current,
+      basics: {
+        ...current.basics,
+        links: value.split('\n').map((item) => item.trim()).filter(Boolean),
+      },
+    } : current);
+  }
+
+  function updateSectionDraft(key: SectionKey, value: string) {
+    setSectionDrafts((current) => ({ ...current, [key]: value }));
+  }
+
+  function getEditedResume(): Resume {
+    if (!resume) throw new Error('Upload or open a resume before saving.');
+    const parsedSections = Object.fromEntries(
+      SECTION_KEYS.map((key) => {
+        const parsed: unknown = JSON.parse(sectionDrafts[key]);
+        if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) {
+          throw new Error(`${key} must be a JSON array of objects.`);
+        }
+        return [key, parsed];
+      }),
+    );
+    return resumeSchema.parse({
+      ...resume,
+      skills: resume.skills,
+      ...parsedSections,
+    });
+  }
+
+  async function saveResume() {
+    if (!session || !resume || busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    let createdId: string | null = null;
+    let uploadedPath: string | null = null;
+    try {
+      const edited = getEditedResume();
+      const title = edited.basics.name.trim()
+        ? `${edited.basics.name.trim()} — Resume`
+        : fileName || activeTitle || 'Untitled resume';
+      const content = {
+        resume: edited,
+        sourceFile,
+        confidence,
+        warnings,
+        unassignedBlocks,
+      };
+
+      let resumeId = activeResumeId;
+      if (resumeId) {
+        await apiRequest<SavedResume>(`/resumes/${resumeId}`, session, {
+          method: 'PATCH',
+          body: JSON.stringify({ title, content }),
+        });
+      } else {
+        const created = await apiRequest<SavedResume>('/resumes', session, {
+          method: 'POST',
+          body: JSON.stringify({ title, content }),
+        });
+        resumeId = created.id;
+        createdId = created.id;
+
+        if (file) {
+          const uploaded = await uploadResumeFile(file, session, created.id);
+          uploadedPath = uploaded.path;
+          const updatedContent = { ...content, sourceFile: uploaded };
+          await apiRequest<SavedResume>(`/resumes/${created.id}`, session, {
+            method: 'PATCH',
+            body: JSON.stringify({ content: updatedContent }),
+          });
+          setSourceFile(uploaded);
+        }
+      }
+
+      // The database and file are now persisted; do not roll them back if a later list refresh fails.
+      createdId = null;
+      uploadedPath = null;
+      setActiveResumeId(resumeId);
+      setResume(edited);
+      setFile(null);
+      if (inputRef.current) inputRef.current.value = '';
+      setNotice('Resume saved securely. You can reopen it from your saved resumes.');
+      await loadSavedResumes(session).catch(() => {
+        setError('Your resume was saved, but the saved-resume list could not be refreshed. Reload the page to update it.');
+      });
+    } catch (cause) {
+      if (createdId) {
+        if (uploadedPath) await deleteStoredResumeFile(uploadedPath, session).catch(() => undefined);
+        await apiRequest<void>(`/resumes/${createdId}`, session, { method: 'DELETE' }).catch(() => undefined);
+      }
+      setError(cause instanceof Error ? cause.message : 'The resume could not be saved.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openSavedResume(id: string) {
+    if (!session || busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const saved = await apiRequest<SavedResume>(`/resumes/${id}`, session);
+      const parsed = resumeSchema.safeParse(saved.content?.resume);
+      if (!parsed.success) throw new Error('This saved item does not contain a supported resume draft.');
+      setResume(parsed.data);
+      setSectionDrafts(sectionDraftsFromResume(parsed.data));
+      setSourceFile(saved.content?.sourceFile ?? null);
+      setConfidence(saved.content?.confidence ?? {});
+      setWarnings(saved.content?.warnings ?? []);
+      setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
+      setActiveResumeId(saved.id);
+      setFileName(saved.title);
+      setFile(null);
+      if (inputRef.current) inputRef.current.value = '';
+      setNotice('Saved resume opened. Your changes will update this version.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not open this resume.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteResume(id: string) {
+    if (!session || busy || !window.confirm('Delete this saved resume? This cannot be undone.')) return;
+    setBusy(true);
+    setError('');
+    try {
+      const item = await apiRequest<SavedResume>(`/resumes/${id}`, session);
+      if (item.content?.sourceFile?.path) {
+        await deleteStoredResumeFile(item.content.sourceFile.path, session);
+      }
+      await apiRequest<void>(`/resumes/${id}`, session, { method: 'DELETE' });
+      if (activeResumeId === id) {
+        setResume(null);
+        setActiveResumeId(null);
+        setSourceFile(null);
+      }
+      await loadSavedResumes(session);
+      setNotice('Resume deleted.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not delete this resume.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (authLoading) {
+    return <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] text-sm text-slate-500">Loading your workspace…</main>;
+  }
+
+  if (!session) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-5 py-12 text-slate-900">
+        <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
           <a href="/" className="flex items-center gap-3" aria-label="Roviq home">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-sm font-bold text-white">R</span>
             <span className="text-xl font-semibold tracking-tight">roviq<span className="text-indigo-600">.</span></span>
           </a>
-          <span className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-500">Resume workspace · Preview</span>
+          <p className="mt-9 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">Your resume workspace</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight">{authMode === 'signin' ? 'Welcome back.' : 'Create your account.'}</h1>
+          <p className="mt-3 text-sm leading-6 text-slate-500">Sign in to review, save and manage your resumes securely.</p>
+          <form className="mt-8 space-y-4" onSubmit={handleAuth}>
+            <label className="block text-sm font-medium">Email
+              <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+            </label>
+            <label className="block text-sm font-medium">Password
+              <input type="password" autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+            </label>
+            {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+            {authMessage && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{authMessage}</p>}
+            <button disabled={busy} className="w-full rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60">{busy ? 'Please wait…' : authMode === 'signin' ? 'Sign in' : 'Create account'}</button>
+          </form>
+          <button type="button" onClick={() => { setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); setError(''); setAuthMessage(''); }} className="mt-6 w-full text-sm text-slate-500 hover:text-slate-900">
+            {authMode === 'signin' ? 'New to Roviq? Create an account' : 'Already have an account? Sign in'}
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f7f8fa] text-slate-900">
+      <header className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5 lg:px-10">
+          <a href="/" className="flex items-center gap-3" aria-label="Roviq home">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-sm font-bold text-white">R</span>
+            <span className="text-xl font-semibold tracking-tight">roviq<span className="text-indigo-600">.</span></span>
+          </a>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm text-slate-500 sm:block">{session.user.email}</span>
+            <button type="button" onClick={handleSignOut} disabled={busy} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Sign out</button>
+          </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-10 lg:py-16">
-        <section>
-          <div className="mb-8 max-w-2xl">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-indigo-600">Start with your resume</p>
-            <h1 className="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Make your experience<br className="hidden sm:block" /> work harder.</h1>
-            <p className="mt-5 text-base leading-7 text-slate-600">Upload an existing resume. Roviq will extract its content and organise what it can identify into a reviewable draft.</p>
+      <div className="mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-10">
+        <section className="min-w-0">
+          <div className="mb-8">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-indigo-600">Resume workspace</p>
+            <h1 className="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Make your experience work harder.</h1>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Upload a resume, review every extracted field, correct the details and save a private copy to your workspace.</p>
           </div>
 
           <div
             onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
             onDrop={onDrop}
-            className={`rounded-3xl border-2 border-dashed bg-white p-7 text-center transition sm:p-12 ${dragging ? 'border-indigo-500 bg-indigo-50/60' : 'border-slate-300'}`}
+            className={`rounded-3xl border-2 border-dashed bg-white p-7 text-center transition sm:p-10 ${dragging ? 'border-indigo-500 bg-indigo-50/60' : 'border-slate-300'}`}
           >
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
               <svg viewBox="0 0 24 24" fill="none" className="h-7 w-7" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
             </div>
-            <h2 className="mt-5 text-lg font-semibold text-slate-900">Drop your resume here</h2>
-            <p className="mt-2 text-sm text-slate-500">or choose a file from your device</p>
+            <h2 className="mt-5 text-lg font-semibold">Drop your resume here</h2>
+            <p className="mt-2 text-sm text-slate-500">PDF or DOCX · Maximum 20 MB</p>
             <input ref={inputRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={onFileChange} className="sr-only" aria-label="Choose resume file" />
-            <button type="button" onClick={() => inputRef.current?.click()} className="mt-6 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50">Browse files</button>
-            <p className="mt-5 text-xs text-slate-400">PDF or DOCX · Maximum 20 MB · Scanned PDFs are not supported yet</p>
+            <button type="button" onClick={() => inputRef.current?.click()} className="mt-5 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50">Browse files</button>
           </div>
 
-          {file && (
-            <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold uppercase text-slate-600">{file.name.split('.').pop()}</div>
-                <div className="min-w-0"><p className="truncate text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-slate-500">{formatBytes(file.size)}</p></div>
+          {file && <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0"><p className="truncate text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-slate-500">{formatBytes(file.size)}</p></div>
+            <button type="button" disabled={busy} onClick={parseResume} className="rounded-xl bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Extracting…' : 'Extract resume'}</button>
+          </div>}
+
+          {error && <p role="alert" className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
+          {notice && <p role="status" className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+
+          {hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2></div>
+              <button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : activeResumeId ? 'Save changes' : 'Confirm & save resume'}</button>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Contact details</h3><span className="text-xs text-slate-400">Name: {confidence.name ?? 'review'} · Email: {confidence.email ?? 'review'}</span></div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-medium">Full name<input value={resume.basics.name} onChange={(event) => updateBasics('name', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
+                <label className="text-sm font-medium">Email<input type="email" value={resume.basics.email} onChange={(event) => updateBasics('email', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
+                <label className="text-sm font-medium">Phone<input value={resume.basics.phone} onChange={(event) => updateBasics('phone', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
+                <label className="text-sm font-medium">Location<input value={resume.basics.location} onChange={(event) => updateBasics('location', event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500" /></label>
               </div>
-              <div className="flex shrink-0 gap-2">
-                <button type="button" onClick={() => { setFile(null); setResult(null); if (inputRef.current) inputRef.current.value = ''; }} className="rounded-xl px-3 py-2 text-sm text-slate-500 hover:bg-slate-100">Remove</button>
-                <button type="button" disabled={busy} onClick={parseResume} className="rounded-xl bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-wait disabled:opacity-60">{busy ? 'Extracting…' : 'Extract resume'}</button>
+              <label className="mt-4 block text-sm font-medium">Links <span className="font-normal text-slate-400">(one per line)</span><textarea rows={3} value={resume.basics.links.join('\n')} onChange={(event) => updateLinks(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-mono text-sm font-normal outline-none focus:border-indigo-500" /></label>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h3 className="font-semibold">Professional summary</h3>
+              <textarea rows={5} value={resume.summary} onChange={(event) => setResume((current) => current ? { ...current, summary: event.target.value } : current)} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm leading-6 outline-none focus:border-indigo-500" placeholder="Write a concise professional summary…" />
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h3 className="font-semibold">Skills</h3>
+              <p className="mt-1 text-xs text-slate-500">Separate skills with commas.</p>
+              <textarea rows={3} value={resume.skills.join(', ')} onChange={(event) => setResume((current) => current ? { ...current, skills: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) } : current)} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h3 className="font-semibold">Experience, education and projects</h3>
+              <p className="mt-1 text-sm leading-6 text-slate-500">These sections retain the parser’s source evidence. You can correct any field in the structured JSON below. Keep each section as an array of objects.</p>
+              <div className="mt-4 space-y-4">
+                {SECTION_KEYS.map((key) => <label key={key} className="block text-sm font-semibold capitalize">{key.replace(/([A-Z])/g, ' $1')}
+                  <textarea spellCheck={false} rows={Math.max(4, sectionDrafts[key].split('\n').length)} value={sectionDrafts[key]} onChange={(event) => updateSectionDraft(key, event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-3 font-mono text-xs leading-5 font-normal outline-none focus:border-indigo-500" />
+                </label>)}
               </div>
             </div>
-          )}
 
-          {busy && <div className="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 text-sm text-indigo-800"><span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-indigo-600" />Reading document structure and extracting text. Larger files may take a moment.</div>}
-          {error && <div role="alert" className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
-
-          {result && (
-            <section className="mt-10 space-y-5" aria-live="polite">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Extraction complete</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">Your resume draft</h2></div>
-                <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">{result.file.format.toUpperCase()} · {result.file.pageCount} {result.file.pageCount === 1 ? 'page' : 'pages'}</span>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Contact</p>
-                  <p className="mt-3 text-lg font-semibold">{result.resume.basics.name || 'Name not detected'}</p>
-                  <p className="mt-1 text-sm text-slate-600">{result.resume.basics.email || 'Email not detected'}{result.resume.basics.phone ? ` · ${result.resume.basics.phone}` : ''}</p>
-                  <p className="mt-2 text-xs text-slate-400">Confidence: name {result.confidence.name}, email {result.confidence.email}, phone {result.confidence.phone}</p>
-                </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Professional summary</p>
-                  <p className="mt-3 text-sm leading-6 text-slate-700">{result.resume.summary || 'No summary section detected.'}</p>
-                </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Skills detected</p>
-                  {result.resume.skills.length ? <div className="mt-3 flex flex-wrap gap-2">{result.resume.skills.map((skill) => <span key={skill} className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm text-slate-700">{skill}</span>)}</div> : <p className="mt-3 text-sm text-slate-500">No clearly labelled skills section detected.</p>}
-                </div>
-              </div>
-              {result.warnings.length > 0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5"><p className="text-sm font-semibold text-amber-900">Review needed</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">{result.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
-              {result.unassignedBlocks.length > 0 && <details className="rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-semibold">Unclassified content ({result.unassignedBlocks.length} blocks)</summary><div className="mt-4 space-y-3">{result.unassignedBlocks.map((block) => <p key={block.blockId} className="border-l-2 border-slate-200 pl-3 text-sm leading-6 text-slate-600">{block.text}</p>)}</div></details>}
-              <details className="rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-semibold">View extracted source text</summary><pre className="mt-4 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 text-xs leading-6 text-slate-600">{result.extractedText}</pre></details>
-              <p className="text-xs leading-5 text-slate-400">This is a first-pass extraction preview, not a saved resume. Check all fields before using this content.</p>
-            </section>
-          )}
+            {warnings.length > 0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5"><p className="text-sm font-semibold text-amber-900">Review notes</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
+            {unassignedBlocks.length > 0 && <details className="rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-semibold">Unclassified content ({unassignedBlocks.length} blocks)</summary><div className="mt-4 space-y-3">{unassignedBlocks.map((block) => <p key={block.blockId} className="border-l-2 border-slate-200 pl-3 text-sm leading-6 text-slate-600">{block.text}</p>)}</div></details>}
+            {sourceFile && <p className="text-xs text-slate-500">Original file stored privately: {sourceFile.name}</p>}
+            <div className="flex justify-end"><button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : 'Confirm & save resume'}</button></div>
+          </section>}
         </section>
 
-        <aside className="space-y-4 lg:pt-4">
+        <aside className="space-y-4 lg:pt-2">
           <div className="rounded-3xl bg-slate-950 p-6 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">How it works</p>
-            <ol className="mt-6 space-y-6">
-              <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold">01</span><div><p className="text-sm font-semibold">Upload</p><p className="mt-1 text-xs leading-5 text-slate-400">Choose a PDF or Word document.</p></div></li>
-              <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold">02</span><div><p className="text-sm font-semibold">Extract</p><p className="mt-1 text-xs leading-5 text-slate-400">Read text and document structure.</p></div></li>
-              <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold">03</span><div><p className="text-sm font-semibold">Review</p><p className="mt-1 text-xs leading-5 text-slate-400">Check detected fields and unresolved content.</p></div></li>
-            </ol>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">Your workspace</p>
+            <h2 className="mt-3 text-2xl font-semibold">{savedResumes.length} saved {savedResumes.length === 1 ? 'resume' : 'resumes'}</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">Your drafts are private to your account. Open one to continue editing.</p>
           </div>
-          <div className="rounded-3xl border border-slate-200 bg-white p-6">
+          <div className="rounded-3xl border border-slate-200 bg-white p-5">
+            <h2 className="font-semibold">Saved resumes</h2>
+            {savedResumes.length ? <ul className="mt-4 space-y-2">{savedResumes.map((item) => <li key={item.id} className="rounded-xl border border-slate-100 p-3">
+              <button type="button" disabled={busy} onClick={() => openSavedResume(item.id)} className="block w-full text-left"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="mt-1 block text-xs text-slate-400">Updated {new Date(item.updatedAt ?? '').toLocaleDateString()}</span></button>
+              <button type="button" disabled={busy} onClick={() => deleteResume(item.id)} className="mt-2 text-xs text-rose-600 hover:text-rose-800">Delete</button>
+            </li>)}</ul> : <p className="mt-3 text-sm leading-6 text-slate-500">No saved resumes yet. Upload a file to create your first draft.</p>}
+          </div>
+          <div className="rounded-3xl border border-slate-200 bg-white p-5">
             <p className="text-sm font-semibold">Built on evidence</p>
-            <p className="mt-2 text-sm leading-6 text-slate-500">Roviq does not invent missing employers, dates, qualifications, or achievements. Uncertain content stays visible for your review.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-500">Roviq keeps uncertain content visible and does not invent employers, dates, qualifications or achievements.</p>
           </div>
-          <p className="px-2 text-xs leading-5 text-slate-400">Preview build · Files are processed for this request only and are not stored.</p>
+          <p className="px-2 text-xs leading-5 text-slate-400">Original files are uploaded to a private Supabase Storage bucket. Resume data is stored in PostgreSQL.</p>
         </aside>
       </div>
     </main>
