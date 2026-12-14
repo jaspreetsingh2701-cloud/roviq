@@ -10,13 +10,18 @@
       "types": "./src/index.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./resume-docx-export": {
+      "types": "./src/resume-docx-export.ts",
+      "import": "./dist/resume-docx-export.js",
+      "default": "./dist/resume-docx-export.js"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint src test",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test dist/test/registry.test.js dist/test/pdf-parser.test.js dist/test/text-reconstruction.test.js dist/test/docx-package-reader.test.js dist/test/docx-structure-extractor.test.js dist/test/docx-semantic-mapper.test.js dist/test/docx-edge-cases.test.js dist/test/docx-mammoth-converter.test.js dist/test/docx-resume-fixtures.test.js dist/test/docx-document-parser.test.js dist/test/ats-xray.test.js"
+    "test": "tsc -p tsconfig.test.json && node --test dist/test/registry.test.js dist/test/pdf-parser.test.js dist/test/text-reconstruction.test.js dist/test/docx-package-reader.test.js dist/test/docx-structure-extractor.test.js dist/test/docx-semantic-mapper.test.js dist/test/docx-edge-cases.test.js dist/test/docx-mammoth-converter.test.js dist/test/docx-resume-fixtures.test.js dist/test/docx-document-parser.test.js dist/test/ats-xray.test.js dist/test/resume-docx-export.test.js"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",
