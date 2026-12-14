@@ -68,6 +68,7 @@ interface StoredFile {
 }
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const GUEST_RESUMES_KEY = 'roviq.guest.resumes';
 const SECTION_KEYS = ['experience', 'education', 'certifications', 'projects', 'customSections'] as const;
 type SectionKey = (typeof SECTION_KEYS)[number];
 type SectionDrafts = Record<SectionKey, string>;
@@ -97,6 +98,7 @@ function sectionDraftsFromResume(resume: Resume): SectionDrafts {
 export default function HomePage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [guestMode, setGuestMode] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
@@ -148,6 +150,17 @@ export default function HomePage() {
     const items = await apiRequest<SavedResume[]>('/resumes', current);
     setSavedResumes(items);
   }, []);
+
+  useEffect(() => {
+    if (!guestMode || typeof window === 'undefined') return;
+    try {
+      const stored = window.localStorage.getItem(GUEST_RESUMES_KEY);
+      setSavedResumes(stored ? JSON.parse(stored) as SavedResume[] : []);
+    } catch {
+      setSavedResumes([]);
+      setError('Local demo data could not be read. You can still create a new draft.');
+    }
+  }, [guestMode]);
 
   const loadResumeVersions = useCallback(async (current: AuthSession, resumeId: string) => {
     const items = await apiRequest<ResumeVersionItem[]>(`/resumes/${resumeId}/versions`, current);
@@ -360,7 +373,7 @@ export default function HomePage() {
   }
 
   async function saveResume() {
-    if (!session || !resume || busy) return;
+    if ((!session && !guestMode) || !resume || busy) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -375,13 +388,41 @@ export default function HomePage() {
           : fileName || 'Untitled resume';
       const content = {
         resume: edited,
-        sourceFile,
+        sourceFile: guestMode ? null : sourceFile,
         confidence,
         warnings,
         atsXray,
         unassignedBlocks,
       };
 
+      if (guestMode) {
+        const resumeId = activeResumeId ?? crypto.randomUUID();
+        const existing = savedResumes.find((item) => item.id === resumeId);
+        const saved: SavedResume = {
+          id: resumeId,
+          title,
+          status: 'draft',
+          schemaVersion: 1,
+          updatedAt: new Date().toISOString(),
+          parentResumeId: null,
+          content,
+        };
+        const next = existing
+          ? savedResumes.map((item) => item.id === resumeId ? saved : item)
+          : [saved, ...savedResumes];
+        window.localStorage.setItem(GUEST_RESUMES_KEY, JSON.stringify(next));
+        setSavedResumes(next);
+        setActiveResumeId(resumeId);
+        setResume(edited);
+        setBaselineResume(edited);
+        setPointsImpact(null);
+        setFile(null);
+        if (inputRef.current) inputRef.current.value = '';
+        setNotice('Saved in this browser only. Sign in later to use cloud storage and sync across devices.');
+        return;
+      }
+
+      if (!session) throw new Error('Sign in or continue as guest to save this resume.');
       let resumeId = activeResumeId;
       if (resumeId) {
         await apiRequest<SavedResume>(`/resumes/${resumeId}`, session, {
@@ -436,7 +477,33 @@ export default function HomePage() {
   }
 
   async function openSavedResume(id: string) {
-    if (!session || busy) return;
+    if ((!session && !guestMode) || busy) return;
+    if (guestMode) {
+      const saved = savedResumes.find((item) => item.id === id);
+      const parsed = resumeSchema.safeParse(saved?.content?.resume);
+      if (!saved || !parsed.success) {
+        setError('This local draft is unavailable or has an unsupported format.');
+        return;
+      }
+      setResume(parsed.data);
+      setBaselineResume(parsed.data);
+      setPointsImpact(null);
+      setSectionDrafts(sectionDraftsFromResume(parsed.data));
+      setSourceFile(null);
+      setConfidence(saved.content?.confidence ?? {});
+      setWarnings(saved.content?.warnings ?? []);
+      setAtsXray(saved.content?.atsXray ?? null);
+      setJobMatch(null);
+      setUnassignedBlocks(saved.content?.unassignedBlocks ?? []);
+      setActiveResumeId(saved.id);
+      setResumeVersions([]);
+      setFileName(saved.title);
+      setFile(null);
+      if (inputRef.current) inputRef.current.value = '';
+      setNotice('Local draft opened. Changes stay in this browser until you save again.');
+      return;
+    }
+    if (!session) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -524,7 +591,21 @@ export default function HomePage() {
   }
 
   async function deleteResume(id: string) {
-    if (!session || busy || !window.confirm('Delete this saved resume? This cannot be undone.')) return;
+    if ((!session && !guestMode) || busy || !window.confirm('Delete this saved resume? This cannot be undone.')) return;
+    if (guestMode) {
+      const next = savedResumes.filter((item) => item.id !== id);
+      window.localStorage.setItem(GUEST_RESUMES_KEY, JSON.stringify(next));
+      setSavedResumes(next);
+      if (activeResumeId === id) {
+        setResume(null);
+        setActiveResumeId(null);
+        setResumeVersions([]);
+        setSourceFile(null);
+      }
+      setNotice('Local draft deleted from this browser.');
+      return;
+    }
+    if (!session) return;
     setBusy(true);
     setError('');
     try {
@@ -552,7 +633,7 @@ export default function HomePage() {
     return <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] text-sm text-slate-500">Loading your workspace…</main>;
   }
 
-  if (!session) {
+  if (!session && !guestMode) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-5 py-12 text-slate-900">
         <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
@@ -577,6 +658,11 @@ export default function HomePage() {
           <button type="button" onClick={() => { setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); setError(''); setAuthMessage(''); }} className="mt-6 w-full text-sm text-slate-500 hover:text-slate-900">
             {authMode === 'signin' ? 'New to Roviq? Create an account' : 'Already have an account? Sign in'}
           </button>
+          <div className="my-6 flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
+          <button type="button" onClick={() => { setGuestMode(true); setError(''); setAuthMessage(''); }} className="w-full rounded-xl border border-emerald-900/20 bg-[#f2f5e9] px-5 py-3 text-sm font-semibold text-[#123d29] transition hover:bg-[#e8eedb]">
+            Continue as guest <span aria-hidden="true">→</span>
+          </button>
+          <p className="mt-3 text-center text-xs leading-5 text-slate-500">Explore the workspace without connecting Supabase. Your demo drafts stay in this browser.</p>
         </section>
       </main>
     );
@@ -591,8 +677,7 @@ export default function HomePage() {
             <span className="text-xl font-semibold tracking-tight">roviq<span className="text-indigo-600">.</span></span>
           </a>
           <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-slate-500 sm:block">{session.user.email}</span>
-            <button type="button" onClick={handleSignOut} disabled={busy} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Sign out</button>
+            {guestMode ? <span className="rounded-full border border-[#d7e1c8] bg-[#f0f4e7] px-3 py-1.5 text-xs font-semibold text-[#315b3d]">Guest preview · Local only</span> : <><span className="hidden text-sm text-slate-500 sm:block">{session?.user.email}</span><button type="button" onClick={handleSignOut} disabled={busy} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Sign out</button></>}
           </div>
         </div>
       </header>
@@ -603,6 +688,7 @@ export default function HomePage() {
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-indigo-600">Resume workspace</p>
             <h1 className="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Make your experience work harder.</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Upload a resume, review every extracted field, correct the details and save a private copy to your workspace.</p>
+            {guestMode && <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[#d9e4ca] bg-[#f0f4e7] p-4 text-sm text-[#315b3d]"><span className="mt-0.5" aria-hidden="true">ⓘ</span><p><strong>Guest preview is active.</strong> Parsing and editing run locally in this app. Saved drafts stay in this browser; cloud sync, account-based version history and private file storage require sign-in.</p></div>}
           </div>
 
           <div
@@ -721,7 +807,7 @@ export default function HomePage() {
           {hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2><p className="mt-1 text-xs text-slate-500">{activeResumeId && savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId ? 'Job-specific variant · edits are isolated from the master' : activeResumeId ? 'Master resume · canonical source for job-specific variants' : 'Unsaved draft'}</p></div>
-              <button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : activeResumeId ? 'Save changes' : 'Confirm & save resume'}</button>
+              <button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : guestMode ? activeResumeId ? 'Save local changes' : 'Save locally' : activeResumeId ? 'Save changes' : 'Confirm & save resume'}</button>
             </div>
 
             {activeResumeId && !savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId && <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-slate-900">Master resume</p><p className="mt-1 text-xs text-slate-600">Create a separate copy for a role or employer. The master remains unchanged.</p></div><button type="button" disabled={busy} onClick={createResumeVariant} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">Create job-specific variant</button></div></div>}
@@ -779,7 +865,7 @@ export default function HomePage() {
             {warnings.length > 0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5"><p className="text-sm font-semibold text-amber-900">Review notes</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
             {unassignedBlocks.length > 0 && <details className="rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-semibold">Unclassified content ({unassignedBlocks.length} blocks)</summary><div className="mt-4 space-y-3">{unassignedBlocks.map((block) => <p key={block.blockId} className="border-l-2 border-slate-200 pl-3 text-sm leading-6 text-slate-600">{block.text}</p>)}</div></details>}
             {sourceFile && <p className="text-xs text-slate-500">Original file stored privately: {sourceFile.name}</p>}
-            <div className="flex justify-end"><button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : 'Confirm & save resume'}</button></div>
+            <div className="flex justify-end"><button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : guestMode ? 'Save locally' : 'Confirm & save resume'}</button></div>
           </section>}
         </section>
 
@@ -787,7 +873,7 @@ export default function HomePage() {
           <div className="rounded-3xl bg-slate-950 p-6 text-white">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">Your workspace</p>
             <h2 className="mt-3 text-2xl font-semibold">{savedResumes.length} saved {savedResumes.length === 1 ? 'resume' : 'resumes'}</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-400">Your drafts are private to your account. Open one to continue editing.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-400">{guestMode ? 'Drafts are stored only in this browser. Sign in to enable secure cloud storage.' : 'Your drafts are private to your account. Open one to continue editing.'}</p>
           </div>
           <div className="rounded-3xl border border-slate-200 bg-white p-5">
             <h2 className="font-semibold">Saved resumes</h2>
@@ -796,7 +882,7 @@ export default function HomePage() {
               <button type="button" disabled={busy} onClick={() => deleteResume(item.id)} className="mt-2 text-xs text-rose-600 hover:text-rose-800">Delete</button>
             </li>)}</ul> : <p className="mt-3 text-sm leading-6 text-slate-500">No saved resumes yet. Upload a file to create your first draft.</p>}
           </div>
-          {activeResumeId && <div className="rounded-3xl border border-slate-200 bg-white p-5">
+          {activeResumeId && !guestMode && <div className="rounded-3xl border border-slate-200 bg-white p-5">
             <h2 className="font-semibold">Version history</h2>
             <p className="mt-1 text-xs leading-5 text-slate-500">Every save creates a snapshot. Restoring an older version adds a new version; it never deletes later history.</p>
             {resumeVersions.length ? <ol className="mt-4 space-y-3">{resumeVersions.map((item) => <li key={item.id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0">
@@ -808,7 +894,7 @@ export default function HomePage() {
             <p className="text-sm font-semibold">Built on evidence</p>
             <p className="mt-2 text-sm leading-6 text-slate-500">Roviq keeps uncertain content visible and does not invent employers, dates, qualifications or achievements.</p>
           </div>
-          <p className="px-2 text-xs leading-5 text-slate-400">Original files are uploaded to a private Supabase Storage bucket. Resume data is stored in PostgreSQL.</p>
+          <p className="px-2 text-xs leading-5 text-slate-400">{guestMode ? 'Guest preview: resume drafts are stored in this browser only. Original files are not uploaded.' : 'Original files are uploaded to a private Supabase Storage bucket. Resume data is stored in PostgreSQL.'}</p>
         </aside>
       </div>
     </main>
