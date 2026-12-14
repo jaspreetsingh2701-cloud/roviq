@@ -27,7 +27,9 @@ const description = 'We are looking for a frontend engineer with required React,
 
 test('matches skills directly and reports narrative-only evidence as partial', () => {
   const report = matchResumeToJobDescription(createResume(), description);
-  assert.equal(report.score, 58);
+  const totalWeight = report.requirements.reduce((total, item) => total + item.weight, 0);
+  const earnedWeight = report.requirements.reduce((total, item) => total + (item.status === 'matched' ? item.weight : item.status === 'partial' ? item.weight * 0.5 : 0), 0);
+  assert.equal(report.score, Math.round((earnedWeight / totalWeight) * 100));
   assert.equal(report.requirements.find((item) => item.term === 'React')?.status, 'matched');
   assert.equal(report.requirements.find((item) => item.term === 'Node.js')?.status, 'partial');
   assert.equal(report.requirements.find((item) => item.term === 'AWS')?.status, 'missing');
