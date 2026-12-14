@@ -79,6 +79,7 @@ test('preserves table, cell, and nested paragraph boundaries', () => {
   assert.equal(table?.type, 'table');
   if (table?.type !== 'table') return;
   assert.equal(table.semanticKind, 'table');
-  assert.equal(table.rows[0]?.cells[0]?.blocks[0]?.type, 'paragraph');
-  assert.equal(table.rows[0]?.cells[0]?.blocks[0]?.text, 'Acme');
+  const paragraph = table.rows[0]?.cells[0]?.blocks[0];
+  assert.equal(paragraph?.type, 'paragraph');
+  if (paragraph?.type === 'paragraph') assert.equal(paragraph.text, 'Acme');
 });
