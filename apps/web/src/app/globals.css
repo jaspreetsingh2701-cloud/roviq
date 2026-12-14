@@ -352,3 +352,28 @@ h1 em,h2 em { font-family:var(--font-display); font-weight:600; }
 .roviq-content-area h1,.roviq-content-area h2,.roviq-content-area h3 { text-wrap:balance; }
 .roviq-content-area p { text-wrap:pretty; }
 @media(max-width:700px) { .roviq-step-context { display:none; } }
+
+
+/* Resume document preview: a single scaled A4 canvas, not a dashboard-sized card. */
+.resume-preview-stage { padding:14px; }
+.resume-preview-toolbar { align-items:center; gap:12px; letter-spacing:.06em; }
+.resume-preview-toolbar>div:first-child { display:grid; gap:3px; }
+.resume-preview-toolbar small { color:#8a948c; font-size:9px; font-weight:500; letter-spacing:0; }
+.resume-zoom-controls { display:flex; align-items:center; gap:9px; letter-spacing:0; }
+.resume-zoom-controls button { display:grid; width:25px; height:25px; place-items:center; border:1px solid #dce3da; border-radius:7px; background:#fff; color:#34533b; font-size:15px; }
+.resume-zoom-controls button:disabled { opacity:.35; }
+.resume-zoom-controls span { min-width:34px; color:#526056; text-align:center; font-size:10px; font-weight:700; }
+.resume-page-viewport { display:flex; justify-content:center; align-items:flex-start; min-height:0; overflow:auto; padding:12px 0 20px; }
+.resume-live-page { box-sizing:border-box; width:210mm; max-width:none; min-height:297mm; height:auto; flex:none; margin:0; padding:15mm 16mm; transform:scale(var(--resume-zoom, .85)); transform-origin:top center; }
+.resume-live-page header h1 { font-size:20px; }
+.resume-live-page section { margin-top:13px; }
+.resume-live-page section h4 { font-size:9px; }
+.resume-live-entry p { font-size:9px; }
+@media(max-width:900px) {
+ .resume-page-viewport { justify-content:flex-start; }
+ .resume-live-page { width:210mm; min-height:297mm; }
+}
+@media print {
+ .resume-preview-stage,.export-controls,.export-heading { display:none!important; }
+ #resume-print-root { display:block!important; }
+}
