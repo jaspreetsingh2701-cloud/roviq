@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
-// The root layout wraps every route in the App Router.
-// Keep document-wide metadata and global styles here rather than repeating them per page.
 export const metadata: Metadata = {
   title: 'Roviq — Resumes, refined.',
-  description: 'Transparent, rule-based resume intelligence.',
+  description: 'Find better-fit roles, make your resume relevant, and prepare with confidence. Honest progress, grounded in your experience.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
