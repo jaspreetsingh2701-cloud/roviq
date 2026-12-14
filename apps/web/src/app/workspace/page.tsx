@@ -370,6 +370,7 @@ export default function HomePage() {
 
   async function saveResume() {
     if ((!session && !guestMode) || !resume || busy) return;
+    const currentSession = session;
     setBusy(true);
     setError('');
     setNotice('');
@@ -387,7 +388,7 @@ export default function HomePage() {
         ...(sourceFile && !guestMode ? { sourceFile } : {}),
         confidence,
         warnings,
-        atsXray,
+        ...(atsXray ? { atsXray } : {}),
         unassignedBlocks,
       };
 
@@ -419,7 +420,6 @@ export default function HomePage() {
       }
 
       if (!session) throw new Error('Sign in or continue as guest to save this resume.');
-      const currentSession = session;
       if (!currentSession) throw new Error('Your session expired. Please sign in again.');
       let resumeId = activeResumeId;
       if (resumeId) {
@@ -451,7 +451,7 @@ export default function HomePage() {
       createdId = null;
       uploadedPath = null;
       setActiveResumeId(resumeId);
-      await loadResumeVersions(session, resumeId).catch(() => {
+      await loadResumeVersions(currentSession, resumeId).catch(() => {
         setError('Your resume was saved, but version history could not be refreshed. Reload the page to update it.');
       });
       setResume(edited);
@@ -460,11 +460,11 @@ export default function HomePage() {
       setFile(null);
       if (inputRef.current) inputRef.current.value = '';
       setNotice('Resume saved securely. You can reopen it from your saved resumes.');
-      await loadSavedResumes(session).catch(() => {
+      await loadSavedResumes(currentSession).catch(() => {
         setError('Your resume was saved, but the saved-resume list could not be refreshed. Reload the page to update it.');
       });
     } catch (cause) {
-      if (createdId) {
+      if (createdId && currentSession) {
         if (uploadedPath) await deleteStoredResumeFile(uploadedPath, currentSession).catch(() => undefined);
         await apiRequest<void>(`/resumes/${createdId}`, currentSession, { method: 'DELETE' }).catch(() => undefined);
       }
