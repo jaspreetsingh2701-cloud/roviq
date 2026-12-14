@@ -4,126 +4,69 @@ import { useState } from 'react';
 import { createResumeDocx, type ResumeTemplate } from '@roviq/document-parser/resume-docx-export';
 import type { Resume } from '@roviq/resume-schema';
 
-interface ResumeExportPanelProps {
-  resume: Resume;
-}
-
-const TEMPLATE_OPTIONS: { value: ResumeTemplate; label: string; description: string }[] = [
-  { value: 'classic', label: 'Classic', description: 'Traditional black-and-white layout.' },
-  { value: 'modern', label: 'Modern', description: 'Subtle indigo section accents.' },
-  { value: 'compact', label: 'Compact', description: 'Tighter spacing for longer histories.' },
+interface ResumeExportPanelProps { resume: Resume; }
+const TEMPLATE_OPTIONS: { value: ResumeTemplate; label: string; description: string; tone: string }[] = [
+  { value: 'classic', label: 'Classic', description: 'A familiar, ATS-friendly single column.', tone: 'classic' },
+  { value: 'modern', label: 'Modern', description: 'A subtle accent for a contemporary feel.', tone: 'modern' },
+  { value: 'compact', label: 'Compact', description: 'More room for detailed work histories.', tone: 'compact' },
 ];
-
+const SECTIONS = [
+  ['experience', 'Experience'], ['education', 'Education'], ['projects', 'Projects'],
+  ['certifications', 'Certifications'], ['customSections', 'Additional information'],
+] as const;
 function display(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (Array.isArray(value)) return value.map(display).filter(Boolean).join(', ');
-  if (typeof value === 'object') return Object.entries(value as Record<string, unknown>)
-    .map(([key, item]) => {
-      const text = display(item);
-      return text ? `${key}: ${text}` : '';
-    }).filter(Boolean).join('; ');
+  if (typeof value === 'object') return Object.entries(value as Record<string, unknown>).map(([key,item]) => {
+    const text = display(item); return text ? `${key}: ${text}` : '';
+  }).filter(Boolean).join('; ');
   return String(value);
 }
-
-const SECTIONS = [
-  ['experience', 'Experience'],
-  ['education', 'Education'],
-  ['projects', 'Projects'],
-  ['certifications', 'Certifications'],
-  ['customSections', 'Additional information'],
-] as const;
-
 export function ResumeExportPanel({ resume }: ResumeExportPanelProps) {
-  const [template, setTemplate] = useState<ResumeTemplate>('classic');
-  const [exporting, setExporting] = useState(false);
-  const [error, setError] = useState('');
-
+  const [template,setTemplate] = useState<ResumeTemplate>('classic');
+  const [exporting,setExporting] = useState(false);
+  const [error,setError] = useState('');
   async function downloadDocx() {
     if (exporting) return;
-    setExporting(true);
-    setError('');
+    setExporting(true); setError('');
     try {
-      const bytes = await createResumeDocx(resume, template);
-      const buffer = new ArrayBuffer(bytes.byteLength);
-      new Uint8Array(buffer).set(bytes);
-      const blob = new Blob([buffer], {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      const safeName = (resume.basics.name || 'resume').trim().replace(/[^a-z0-9-_]+/gi, '-');
-      anchor.href = url;
-      anchor.download = `${safeName || 'resume'}-${template}.docx`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setError('The DOCX file could not be generated. Please try again.');
-    } finally {
-      setExporting(false);
-    }
+      const bytes = await createResumeDocx(resume,template);
+      const buffer = new ArrayBuffer(bytes.byteLength); new Uint8Array(buffer).set(bytes);
+      const blob = new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+      const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
+      const safeName = (resume.basics.name || 'resume').trim().replace(/[^a-z0-9-_]+/gi,'-');
+      anchor.href=url; anchor.download=`${safeName || 'resume'}-${template}.docx`; anchor.click(); URL.revokeObjectURL(url);
+    } catch { setError('The DOCX file could not be generated. Please try again.'); }
+    finally { setExporting(false); }
   }
-
-  const templateClass = `resume-print resume-print--${template}`;
-
-  return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6" aria-label="Resume templates and export">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">M3.4 · Templates & export</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">Choose a resume template</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Single-column, text-first layouts designed to keep your content readable by applicant tracking systems.</p>
-        </div>
-        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">ATS-friendly</span>
+  const entries = SECTIONS.flatMap(([key,label]) => {
+    const values = resume[key] as Record<string,unknown>[];
+    return values.length ? [{label,values}] : [];
+  });
+  return <section className="export-workspace" aria-label="Resume templates and export">
+    <div className="export-heading"><div><p className="workspace-eyebrow">FINAL STEP</p><h2>Make it presentation-ready</h2><p>Choose a layout, review the page preview, then download your file.</p></div><span className="export-ats-tag">ATS-conscious layouts</span></div>
+    <div className="export-layout">
+      <div className="export-controls">
+        <h3>Choose a template</h3><p className="export-help">All three options keep the content text-first and easy to scan.</p>
+        <div className="export-template-list">{TEMPLATE_OPTIONS.map(option=><button key={option.value} type="button" onClick={()=>setTemplate(option.value)} aria-pressed={template===option.value} className={`export-template-option ${template===option.value?'is-selected':''}`}><span className={`template-mini template-mini--${option.tone}`}><i/><i/><i/><i/></span><span><strong>{option.label}</strong><small>{option.description}</small></span><span className="template-radio">{template===option.value?'✓':''}</span></button>)}</div>
+        <div className="export-actions"><button type="button" onClick={downloadDocx} disabled={exporting}>{exporting?'Preparing file…':'Download DOCX'}</button><button type="button" onClick={()=>window.print()}>Save as PDF</button></div>
+        <p className="export-footnote">PDF opens your browser’s print dialog. DOCX is generated locally in your browser.</p>
+        {error&&<p role="alert" className="export-error">{error}</p>}
       </div>
-
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        {TEMPLATE_OPTIONS.map((option) => (
-          <button key={option.value} type="button" onClick={() => setTemplate(option.value)}
-            aria-pressed={template === option.value}
-            className={`rounded-xl border p-3 text-left transition ${template === option.value ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-200' : 'border-slate-200 hover:border-slate-300'}`}>
-            <span className="block text-sm font-semibold">{option.label}</span>
-            <span className="mt-1 block text-xs leading-5 text-slate-500">{option.description}</span>
-          </button>
-        ))}
+      <div className="resume-preview-stage"><div className="resume-preview-toolbar"><span>LIVE PREVIEW</span><span>A4 · {template}</span></div>
+        <article className={`resume-live-page resume-live-page--${template}`}>
+          <header><h1>{resume.basics.name||'Your name'}</h1><p>{[resume.basics.email,resume.basics.phone,resume.basics.location].filter(Boolean).join(' · ')}</p>{resume.basics.links.length>0&&<p>{resume.basics.links.join(' · ')}</p>}</header>
+          {resume.summary.trim()&&<section><h4>PROFILE</h4><p>{resume.summary}</p></section>}
+          {resume.skills.length>0&&<section><h4>SKILLS</h4><p>{resume.skills.join(' · ')}</p></section>}
+          {entries.map(group=><section key={group.label}><h4>{group.label.toUpperCase()}</h4>{group.values.map((entry,index)=>{const fields=Object.entries(entry).map(([field,value])=>[field,display(value)] as const).filter(([,value])=>value);const titleKeys=['role','position','degree','name','title'];const titleIndex=fields.findIndex(([field])=>titleKeys.includes(field.toLowerCase()));return <div className="resume-live-entry" key={index}>{titleIndex>=0&&<strong>{fields[titleIndex][1]}</strong>}{fields.filter((_,i)=>i!==titleIndex).map(([field,value])=><p key={field}>{field.replace(/([A-Z])/g,' $1')}: {value}</p>)}</div>})}</section>)}
+        </article>
       </div>
-
-      <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" onClick={downloadDocx} disabled={exporting}
-          className="rounded-xl bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
-          {exporting ? 'Preparing DOCX…' : 'Download DOCX'}
-        </button>
-        <button type="button" onClick={() => window.print()}
-          className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-          Save as PDF
-        </button>
-      </div>
-      <p className="mt-3 text-xs leading-5 text-slate-500">PDF uses your browser’s print dialog. Choose “Save as PDF” as the destination. DOCX is generated locally in your browser.</p>
-      {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
-
-      <div id="resume-print-root" className={templateClass}>
-        <header className="resume-print__header">
-          <h1>{resume.basics.name || 'Your name'}</h1>
-          <p>{[resume.basics.email, resume.basics.phone, resume.basics.location].filter(Boolean).join(' | ')}</p>
-          {resume.basics.links.length > 0 && <p>{resume.basics.links.join(' | ')}</p>}
-        </header>
-        {resume.summary.trim() && <section><h2>Professional Summary</h2><p className="resume-print__body">{resume.summary}</p></section>}
-        {resume.skills.length > 0 && <section><h2>Skills</h2><p>{resume.skills.join(' · ')}</p></section>}
-        {SECTIONS.map(([key, label]) => {
-          const entries = resume[key] as Record<string, unknown>[];
-          if (!entries.length) return null;
-          return <section key={key}><h2>{label}</h2>{entries.map((entry, index) => {
-            const fields = Object.entries(entry).map(([field, value]) => [field, display(value)] as const).filter(([, value]) => value);
-            const titleKeys = ['role', 'position', 'degree', 'name', 'title'];
-            const titleIndex = fields.findIndex(([field]) => titleKeys.includes(field.toLowerCase()));
-            const title = titleIndex >= 0 ? fields[titleIndex][1] : '';
-            const details = fields.filter((_, fieldIndex) => fieldIndex !== titleIndex);
-            return <article key={index}>
-              {title && <h3>{title}</h3>}
-              {details.map(([field, value]) => <p key={field}><strong>{field.replace(/([A-Z])/g, ' $1')}: </strong>{value}</p>)}
-            </article>;
-          })}</section>;
-        })}
-      </div>
-    </section>
-  );
+    </div>
+    <div id="resume-print-root" className={`resume-print resume-print--${template}`}>
+      <header className="resume-print__header"><h1>{resume.basics.name||'Your name'}</h1><p>{[resume.basics.email,resume.basics.phone,resume.basics.location].filter(Boolean).join(' | ')}</p>{resume.basics.links.length>0&&<p>{resume.basics.links.join(' | ')}</p>}</header>
+      {resume.summary.trim()&&<section><h2>Professional Summary</h2><p className="resume-print__body">{resume.summary}</p></section>}
+      {resume.skills.length>0&&<section><h2>Skills</h2><p>{resume.skills.join(' · ')}</p></section>}
+      {SECTIONS.map(([key,label])=>{const values=resume[key] as Record<string,unknown>[];if(!values.length)return null;return <section key={key}><h2>{label}</h2>{values.map((entry,index)=>{const fields=Object.entries(entry).map(([field,value])=>[field,display(value)] as const).filter(([,value])=>value);const titleIndex=fields.findIndex(([field])=>['role','position','degree','name','title'].includes(field.toLowerCase()));return <article key={index}>{titleIndex>=0&&<h3>{fields[titleIndex][1]}</h3>}{fields.filter((_,i)=>i!==titleIndex).map(([field,value])=><p key={field}><strong>{field.replace(/([A-Z])/g,' $1')}: </strong>{value}</p>)}</article>})}</section>})}
+    </div>
+  </section>;
 }
