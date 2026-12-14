@@ -21,8 +21,8 @@ Build the parsing and evaluation foundation before investing heavily in the visu
    - **M1.3.1:** bounded DOCX package reader and safe XML validation. **Complete (PR #17; CI passing).**
    - **M1.3.2:** paragraph, run, table, style, numbering, and relationship extraction. **Complete (PR #19 merged).**
    - **M1.3.3a:** source-backed semantic projection from OOXML structure. **Complete (M1.3.3a).**
-   - **M1.3.3b:** Mammoth HTML conversion and reconciliation against source OOXML. **Implemented in this PR; CI validation pending.**
-   - **M1.3.4:** fixtures, malformed-input tests, and resource-limit tests.
+   - **M1.3.3b:** Mammoth HTML conversion and reconciliation against source OOXML. **Complete (PR #22 merged; CI and local checks passed).**
+   - **M1.3.4:** generated resume-style DOCX fixtures covering headings, summary text, experience tables, lists, hyperlinks, semantic mapping, and Mammoth conversion. **In progress.**
    - **M1.3.5:** parser registry integration.
 5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction.
 6. **M1.5 — Upload and storage:** secure file intake, private source storage, ownership checks, and cleanup.
