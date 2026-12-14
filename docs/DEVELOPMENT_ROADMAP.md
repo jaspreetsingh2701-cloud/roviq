@@ -19,8 +19,9 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 3. **M1.2.1 — PDF text reconstruction:** geometry-based line grouping, source-block provenance, and uncertainty warnings. **Complete (PR #14 merged).**
 4. **M1.3 — DOCX extraction:** OOXML structure, paragraphs/tables, reading order, and real DOCX fixtures. **Complete.**
 5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction. **First-pass section mapping delivered in PR #27; broader fixture coverage remains.**
-6. **M1.5 — Authentication and persistence:** Supabase Auth token verification, ownership-aware resume CRUD, PostgreSQL persistence, and private Storage policies. **In review (PR #28).**
-7. **M1.6 — Upload and extraction review:** authenticated upload, parsing, user correction, confirmation, and end-to-end upload-to-review tests. **Next.**
+6. **M1.5 — Authentication and persistence:** Supabase Auth token verification, ownership-aware resume CRUD, PostgreSQL persistence, and private Storage policies. **Complete (PR #28 merged).**
+7. **M1.6 — Editable resume review:** authenticated upload, extraction, editable fields, confirmation, private file storage, and saved-resume lifecycle. **In review (PR #29).**
+8. **M1.7 — Review quality:** section-specific editing controls, source-to-field highlighting, validation feedback, and broader extraction fixtures. **Planned.**
 
 ## Dependency and Security Maintenance
 
