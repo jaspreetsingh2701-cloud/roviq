@@ -21,7 +21,7 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 5. **M1.4 — Resume normalization:** map extracted evidence into the versioned resume schema and validate partial extraction. **First-pass section mapping delivered in PR #27; broader fixture coverage remains.**
 6. **M1.5 — Authentication and persistence:** Supabase Auth token verification, ownership-aware resume CRUD, PostgreSQL persistence, and private Storage policies. **Complete (PR #28 merged).**
 7. **M1.6 — Editable resume review:** authenticated upload, extraction, editable fields, confirmation, private file storage, and saved-resume lifecycle. **Complete (PR #29 merged).**
-8. **M1.7 — Review quality:** section-specific editing controls, source-to-field highlighting, validation feedback, and broader extraction fixtures. **Planned.**
+8. **M1.7 — Review quality:** section-specific editing controls, source-to-field highlighting, validation feedback, and broader extraction fixtures. **Implementation in progress.**
 
 ## M2 Delivery Sequence
 
@@ -32,7 +32,7 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 
 ## M3 Delivery Sequence
 
-1. **M3.1 — Immutable version history:** create a snapshot on every save, list prior versions, and restore a prior snapshot as a new version. **Implementation in progress.**
+1. **M3.1 — Immutable version history:** create a snapshot on every save, list prior versions, and restore a prior snapshot as a new version. **Complete (PR #34 merged).**
 2. **M3.2 — Master resume and variants:** separate the canonical profile from job-specific copies. **Planned.**
 3. **M3.3 — Builder editing experience:** structured section editor and live preview. **Planned.**
 4. **M3.4 — Templates and export:** ATS-friendly templates with PDF/DOCX round-trip checks. **Planned.**
