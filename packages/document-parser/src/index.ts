@@ -53,6 +53,3 @@ export type {
   ParserWarningCode,
   TextBlockKind,
 } from './types.js';
-
-export { createResumeDocx } from './resume-docx-export.js';
-export type { ResumeExportInput, ResumeTemplate } from './resume-docx-export.js';
