@@ -136,7 +136,15 @@ Run the focused tests with:
 pnpm --filter @roviq/document-parser test
 ```
 
-## 10. M1.3.3b — Mammoth conversion and reconciliation\n\n`DocxMammothConverter` produces semantic HTML and a plain-text interpretation with Mammoth, then compares normalized Mammoth text with paragraphs extracted from OOXML. The result reports `matched`, `mismatch`, or `no-text` and retains Mammoth conversion messages. A mismatch is diagnostic only: the OOXML structure is not rewritten or replaced.\n\nThe converter enforces a configurable input-byte limit and wraps conversion failures in `DocumentParserError`. It does not fetch external relationships. The returned HTML is untrusted data and must be sanitized before any application renders it; do not inject it directly into the DOM.\n\nThe generated test fixture verifies semantic HTML, matching and mismatching text, and input validation. Run `pnpm --filter @roviq/document-parser test`.\n\n## 11. M1.3.4 — Edge-case and malformed-input coverage
+## 10. M1.3.3b — Mammoth conversion and reconciliation
+
+`DocxMammothConverter` produces semantic HTML and a plain-text interpretation with Mammoth, then compares normalized Mammoth text with paragraphs extracted from OOXML. The result reports `matched`, `mismatch`, or `no-text` and retains Mammoth conversion messages. A mismatch is diagnostic only: the OOXML structure is not rewritten or replaced.
+
+The converter enforces a configurable input-byte limit and wraps conversion failures in `DocumentParserError`. It does not fetch external relationships. The returned HTML is untrusted data and must be sanitized before any application renders it; do not inject it directly into the DOM.
+
+The generated test fixture verifies semantic HTML, matching and mismatching text, and input validation. Run `pnpm --filter @roviq/document-parser test`.
+
+## 11. M1.3.4 — Edge-case and malformed-input coverage
 
 The generated fixtures in `test/docx-edge-cases.test.ts` cover invalid UTF-8 in optional XML, malformed relationship XML, nested tables within table cells, and preservation of tabs and line breaks. These tests complement the package-reader tests for invalid ZIP/XML, prohibited DTD/entity declarations, missing required parts, archive/entry/expansion/XML-part limits, and the structure-extractor tests for headings, lists, hyperlinks, tables, and source order.
 
