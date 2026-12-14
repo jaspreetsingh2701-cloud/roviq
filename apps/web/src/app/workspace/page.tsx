@@ -675,7 +675,7 @@ export default function HomePage() {
       <main className="flex min-h-screen items-center justify-center bg-[#F8F6ED] px-5 py-12 text-slate-900">
         <section className="w-full max-w-md rounded-3xl border border-[#E6E2D5] bg-[#FFFDF7] p-8 shadow-sm">
           <a href="/" className="flex items-center gap-3" aria-label="Roviq home">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-sm font-bold text-white">R</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#103C27] text-sm font-bold text-white">R</span>
             <span className="text-xl font-semibold tracking-tight">roviq<span className="text-[#103C27]">.</span></span>
           </a>
           <p className="mt-9 text-xs font-semibold uppercase tracking-[0.2em] text-[#103C27]">Your resume workspace</p>
@@ -689,8 +689,8 @@ export default function HomePage() {
               <input type="password" autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DCCF] px-4 py-3 text-sm outline-none transition focus:border-[#52765D] focus:ring-2 focus:ring-[#E1EBD9]" />
             </label>
             {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-            {authMessage && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{authMessage}</p>}
-            <button disabled={busy} className="w-full rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60">{busy ? 'Please wait…' : authMode === 'signin' ? 'Sign in' : 'Create account'}</button>
+            {authMessage && <p role="status" className="rounded-xl bg-[#E1EBD9] p-3 text-sm text-[#103C27]">{authMessage}</p>}
+            <button disabled={busy} className="w-full rounded-xl bg-[#103C27] px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60">{busy ? 'Please wait…' : authMode === 'signin' ? 'Sign in' : 'Create account'}</button>
           </form>
           <button type="button" onClick={() => { setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); setError(''); setAuthMessage(''); }} className="mt-6 w-full text-sm text-slate-500 hover:text-slate-900">
             {authMode === 'signin' ? 'New to Roviq? Create an account' : 'Already have an account? Sign in'}
@@ -706,11 +706,11 @@ export default function HomePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F6ED] text-slate-900">
+    <main className="workspace-shell min-h-screen bg-[#F8F6ED] text-slate-900">
       <header className="border-b border-[#E6E2D5]/80 bg-[#FFFDF7]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5 lg:px-10">
           <a href="/" className="flex items-center gap-3" aria-label="Roviq home">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-sm font-bold text-white">R</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#103C27] text-sm font-bold text-white">R</span>
             <span className="text-xl font-semibold tracking-tight">roviq<span className="text-[#103C27]">.</span></span>
           </a>
           <div className="flex items-center gap-3">
@@ -767,8 +767,8 @@ export default function HomePage() {
             <p role="status" className="shrink-0 text-sm font-medium text-slate-600">{busy ? 'Extracting resume…' : resume ? 'Extraction complete' : 'Ready to review'}</p>
           </div>}
 
-          {error && <p role="alert" className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
-          {notice && <p role="status" className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+          {error && <p role="alert" className="mt-5 rounded-2xl border border-rose-200 bg-[#F8E8E3] p-4 text-sm text-[#8B3F31]">{error}</p>}
+          {notice && <p role="status" className="mt-5 rounded-2xl border border-[#CBDCBE] bg-[#E1EBD9] p-4 text-sm text-[#103C27]">{notice}</p>}
 
           {parsing && <section role="status" aria-live="polite" className="mt-5 rounded-2xl border border-[#D6DCCF] bg-[#E1EBD9] p-5">
             <div className="flex items-center gap-3">
@@ -782,14 +782,14 @@ export default function HomePage() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#103C27]">Parser diagnostics · v{atsXray.version}</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">ATS X-Ray</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A transparent view of what the parser could verify in your {atsXray.format.toUpperCase()} file. Warnings are review prompts, not an ATS pass/fail verdict.</p></div>
               <div className="flex gap-3 text-center text-xs">
-                <div className="rounded-xl bg-emerald-50 px-3 py-2"><strong className="block text-lg text-emerald-700">{atsXray.summary.passed}</strong><span className="text-emerald-700">Passed</span></div>
+                <div className="rounded-xl bg-[#E1EBD9] px-3 py-2"><strong className="block text-lg text-[#103C27]">{atsXray.summary.passed}</strong><span className="text-[#103C27]">Passed</span></div>
                 <div className="rounded-xl bg-amber-50 px-3 py-2"><strong className="block text-lg text-amber-700">{atsXray.summary.warnings}</strong><span className="text-amber-700">Review</span></div>
                 <div className="rounded-xl bg-slate-100 px-3 py-2"><strong className="block text-lg text-slate-600">{atsXray.summary.unknown}</strong><span className="text-slate-600">Unknown</span></div>
               </div>
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {atsXray.diagnostics.map((item) => <article key={item.id} className="rounded-2xl border border-[#E6E2D5] p-4">
-                <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{item.title}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${item.status === 'warning' ? 'bg-amber-100 text-amber-800' : item.status === 'pass' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>{item.status.replace('-', ' ')}</span></div>
+                <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{item.title}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${item.status === 'warning' ? 'bg-[#EEF2D4] text-[#526B2C]' : item.status === 'pass' ? 'bg-[#E1EBD9] text-[#103C27]' : 'bg-[#F0EFE8] text-[#718075]'}`}>{item.status.replace('-', ' ')}</span></div>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{item.summary}</p>
                 {item.evidence.length > 0 && <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-500">{item.evidence.map((evidence, index) => <li key={index}>• {evidence}</li>)}</ul>}
                 <p className="mt-3 text-xs leading-5 text-slate-500">{item.recommendation}</p>
@@ -817,7 +817,7 @@ export default function HomePage() {
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Starting score</p><p className="mt-1 text-3xl font-semibold">{pointsImpact.beforeScore}<span className="text-base text-slate-400">/100</span></p></div>
                 <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Draft score</p><p className="mt-1 text-3xl font-semibold">{pointsImpact.afterScore}<span className="text-base text-slate-400">/100</span></p></div>
-                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Score change</p><p className={"mt-1 text-3xl font-semibold " + (pointsImpact.delta > 0 ? 'text-emerald-700' : pointsImpact.delta < 0 ? 'text-rose-700' : 'text-slate-700')}>{pointsImpact.delta > 0 ? '+' : ''}{pointsImpact.delta}</p></div>
+                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Score change</p><p className={"mt-1 text-3xl font-semibold " + (pointsImpact.delta > 0 ? 'text-[#103C27]' : pointsImpact.delta < 0 ? 'text-rose-700' : 'text-slate-700')}>{pointsImpact.delta > 0 ? '+' : ''}{pointsImpact.delta}</p></div>
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div><h3 className="text-sm font-semibold text-emerald-800">Improved checks ({pointsImpact.improved.length})</h3>{pointsImpact.improved.length ? <ul className="mt-2 space-y-2 text-sm text-slate-600">{pointsImpact.improved.map((item) => <li key={item.code}>+ {item.title} <span className="text-xs text-slate-400">({item.pointsImpact} pts recovered)</span></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No checks improved.</p>}</div>
@@ -852,14 +852,14 @@ export default function HomePage() {
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">JD coverage score</p><p className="mt-1 text-4xl font-semibold tracking-tight text-slate-950">{jobMatch.score}<span className="text-lg text-slate-400">/100</span></p><p className="mt-1 text-sm capitalize text-slate-500">{jobMatch.band} coverage · catalog v{jobMatch.version}</p></div>
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl bg-emerald-50 px-3 py-2"><strong className="block text-lg text-emerald-700">{jobMatch.counts.matched}</strong><span className="text-emerald-700">Matched</span></div>
+                  <div className="rounded-xl bg-[#E1EBD9] px-3 py-2"><strong className="block text-lg text-[#103C27]">{jobMatch.counts.matched}</strong><span className="text-[#103C27]">Matched</span></div>
                   <div className="rounded-xl bg-amber-50 px-3 py-2"><strong className="block text-lg text-amber-700">{jobMatch.counts.partial}</strong><span className="text-amber-700">Partial</span></div>
                   <div className="rounded-xl bg-rose-50 px-3 py-2"><strong className="block text-lg text-rose-700">{jobMatch.counts.missing}</strong><span className="text-rose-700">Missing</span></div>
                 </div>
               </div>
               {jobMatch.requirements.length === 0 ? <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">No terms from the current curated catalog were found in this description. This is not a 0% candidate-fit result; the catalog may not cover this role.</p> : <div className="mt-5 space-y-3">
                 {jobMatch.requirements.map((item) => <article key={item.term} className="rounded-2xl border border-[#E6E2D5] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">{item.term}</h3><p className="mt-1 text-xs text-slate-500">{item.category} · {item.priority}</p></div><span className={"rounded-full px-3 py-1 text-xs font-semibold capitalize " + (item.status === 'matched' ? 'bg-emerald-100 text-emerald-800' : item.status === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')}>{item.status}</span></div>
+                  <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">{item.term}</h3><p className="mt-1 text-xs text-slate-500">{item.category} · {item.priority}</p></div><span className={"rounded-full px-3 py-1 text-xs font-semibold capitalize " + (item.status === 'matched' ? 'bg-[#E1EBD9] text-[#103C27]' : item.status === 'partial' ? 'bg-[#EEF2D4] text-[#526B2C]' : 'bg-rose-100 text-rose-800')}>{item.status}</span></div>
                   {item.evidence.length > 0 && <p className="mt-2 text-xs text-slate-500">Resume evidence: {item.evidence.join(', ')}</p>}
                 </article>)}
               </div>}
@@ -870,7 +870,7 @@ export default function HomePage() {
 
           {(currentStep === 1 || currentStep === 3) && hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2><p className="mt-1 text-xs text-slate-500">{guestMode ? 'Local browser draft · not synced to an account' : activeResumeId && savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId ? 'Job-specific variant · edits are isolated from the master' : activeResumeId ? 'Master resume · canonical source for job-specific variants' : 'Unsaved draft'}</p></div>
+              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#103C27]">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2><p className="mt-1 text-xs text-slate-500">{guestMode ? 'Local browser draft · not synced to an account' : activeResumeId && savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId ? 'Job-specific variant · edits are isolated from the master' : activeResumeId ? 'Master resume · canonical source for job-specific variants' : 'Unsaved draft'}</p></div>
               {currentStep === 3 && <button type="button" onClick={saveResume} disabled={busy} className="rounded-full bg-[#103C27] px-5 py-3 text-sm font-semibold text-[#FFFDF7] shadow-sm hover:bg-[#0B2F1E] disabled:opacity-60">{busy ? 'Saving…' : guestMode ? activeResumeId ? 'Save local changes' : 'Save locally' : activeResumeId ? 'Save changes' : 'Confirm & save resume'}</button>}
             </div>
 
@@ -946,7 +946,7 @@ export default function HomePage() {
         </section>
 
         <aside className="space-y-4 lg:pt-2">
-          <div className="rounded-3xl bg-slate-950 p-6 text-white">
+          <div className="rounded-3xl bg-[#103C27] p-6 text-white">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D8E98A]">Your workspace</p>
             <h2 className="mt-3 text-2xl font-semibold">{savedResumes.length} saved {savedResumes.length === 1 ? 'resume' : 'resumes'}</h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">{guestMode ? 'Drafts are stored only in this browser. Sign in to enable secure cloud storage.' : 'Your drafts are private to your account. Open one to continue editing.'}</p>
