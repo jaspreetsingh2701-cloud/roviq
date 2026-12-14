@@ -890,14 +890,6 @@ export default function HomePage() {
 
             </>}
             {currentStep === 3 && <>
-            <div className="rounded-2xl border border-[#E1EBD9] bg-[#FFFDF7] p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#103C27]">Live preview</p><h3 className="mt-1 text-lg font-bold text-slate-900">{resume.basics.name || 'Your name'}</h3></div><span className="text-[10px] font-medium text-slate-400">Updates as you edit</span></div>
-              <p className="mt-1 text-xs text-slate-500">{[resume.basics.email, resume.basics.phone, resume.basics.location].filter(Boolean).join(' · ')}</p>
-              {resume.basics.links.length > 0 && <p className="mt-1 break-words text-xs text-[#0B2F1E]">{resume.basics.links.join(' · ')}</p>}
-              {resume.summary && <div className="mt-4 border-t border-[#E6E2D5] pt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Summary</h4><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-700">{resume.summary}</p></div>}
-              {resume.skills.length > 0 && <div className="mt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Skills</h4><p className="mt-1 text-xs leading-5 text-slate-700">{resume.skills.join(' · ')}</p></div>}
-              {SECTION_KEYS.map((key) => { let items: Record<string, unknown>[] = []; try { items = JSON.parse(sectionDrafts[key]) as Record<string, unknown>[]; } catch { /* Invalid drafts are shown in the editor. */ } return items.length ? <div key={key} className="mt-3 border-t border-slate-100 pt-3"><h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{key.replace(/([A-Z])/g, ' $1')}</h4><div className="mt-2 space-y-2">{items.map((item, index) => <div key={index}><p className="text-xs font-semibold text-slate-800">{String(item.role ?? item.degree ?? item.name ?? item.title ?? item.position ?? '')}</p><p className="text-xs text-slate-600">{[item.company, item.institution, item.issuer, item.location, item.startDate, item.endDate].filter(Boolean).map(String).join(' · ')}</p>{item.description ? <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{String(item.description)}</p> : null}</div>)}</div></div> : null; })}
-            </div>
             {(() => { try { return <ResumeExportPanel resume={getEditedResume()} />; } catch { return <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Fix invalid section JSON before exporting this draft.</p>; } })()}
             </>}
             {currentStep === 1 && warnings.length > 0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5"><p className="text-sm font-semibold text-amber-900">Review notes</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
