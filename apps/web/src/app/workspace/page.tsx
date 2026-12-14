@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import { resumeSchema, type Resume } from '@roviq/resume-schema';
 import type { AtsXrayReport } from '@roviq/document-parser';
 import { ResumeExportPanel } from '@/components/ResumeExportPanel';
+import { GuestPreviewBanner } from '@/components/GuestPreviewBanner';
+import { readGuestResumes, writeGuestResumes } from '@/lib/guest-resume-storage';
 import {
   matchResumeToJobDescription,
   previewAtsPointsImpact,
@@ -68,7 +70,6 @@ interface StoredFile {
 }
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
-const GUEST_RESUMES_KEY = 'roviq.guest.resumes';
 const SECTION_KEYS = ['experience', 'education', 'certifications', 'projects', 'customSections'] as const;
 type SectionKey = (typeof SECTION_KEYS)[number];
 type SectionDrafts = Record<SectionKey, string>;
@@ -153,13 +154,8 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!guestMode || typeof window === 'undefined') return;
-    try {
-      const stored = window.localStorage.getItem(GUEST_RESUMES_KEY);
-      setSavedResumes(stored ? JSON.parse(stored) as SavedResume[] : []);
-    } catch {
-      setSavedResumes([]);
-      setError('Local demo data could not be read. You can still create a new draft.');
-    }
+    const localResumes = readGuestResumes<SavedResume>();
+    setSavedResumes(localResumes);
   }, [guestMode]);
 
   const loadResumeVersions = useCallback(async (current: AuthSession, resumeId: string) => {
@@ -410,7 +406,7 @@ export default function HomePage() {
         const next = existing
           ? savedResumes.map((item) => item.id === resumeId ? saved : item)
           : [saved, ...savedResumes];
-        window.localStorage.setItem(GUEST_RESUMES_KEY, JSON.stringify(next));
+        writeGuestResumes(next);
         setSavedResumes(next);
         setActiveResumeId(resumeId);
         setResume(edited);
@@ -594,7 +590,7 @@ export default function HomePage() {
     if ((!session && !guestMode) || busy || !window.confirm('Delete this saved resume? This cannot be undone.')) return;
     if (guestMode) {
       const next = savedResumes.filter((item) => item.id !== id);
-      window.localStorage.setItem(GUEST_RESUMES_KEY, JSON.stringify(next));
+      writeGuestResumes(next);
       setSavedResumes(next);
       if (activeResumeId === id) {
         setResume(null);
@@ -688,7 +684,7 @@ export default function HomePage() {
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-indigo-600">Resume workspace</p>
             <h1 className="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Make your experience work harder.</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">Upload a resume, review every extracted field, correct the details and save a private copy to your workspace.</p>
-            {guestMode && <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[#d9e4ca] bg-[#f0f4e7] p-4 text-sm text-[#315b3d]"><span className="mt-0.5" aria-hidden="true">ⓘ</span><p><strong>Guest preview is active.</strong> Parsing and editing run locally in this app. Saved drafts stay in this browser; cloud sync, account-based version history and private file storage require sign-in.</p></div>}
+            {guestMode && <GuestPreviewBanner onExit={() => { setGuestMode(false); setSavedResumes([]); setError(''); setNotice(''); }} />}
           </div>
 
           <div
