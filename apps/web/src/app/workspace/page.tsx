@@ -175,7 +175,7 @@ export default function HomePage() {
     } catch {
       // Ignore an invalid progress snapshot; saved local resumes remain available.
     }
-  }, [guestMode]);
+  }, [guestMode, resume]);
 
   const loadResumeVersions = useCallback(async (current: AuthSession, resumeId: string) => {
     const items = await apiRequest<ResumeVersionItem[]>(`/resumes/${resumeId}/versions`, current);
@@ -734,7 +734,7 @@ export default function HomePage() {
               </li>
             ))}
           </ol>
-          <p className="mt-3 text-xs text-[#718075]">{guestMode ? 'Draft progress is saved in this browser automatically.' : 'Your progress is kept while you work. Save to create a version in your account.'}</p>
+          <p className="mt-3 text-xs text-[#718075]">{guestMode ? 'Draft progress is saved in this browser automatically.' : 'Save a version to your account when you are ready. Guest progress is stored locally in this browser.'}</p>
         </nav>
       </div>
 
