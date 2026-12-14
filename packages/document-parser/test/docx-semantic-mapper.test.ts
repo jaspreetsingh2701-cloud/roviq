@@ -38,10 +38,18 @@ test('maps OOXML paragraph classifications without losing source evidence', () =
 
   const result = new DocxSemanticMapper().map(structure);
   assert.deepEqual(result.map((block) => block.semanticKind), ['heading', 'list-item']);
-  assert.equal(result[0]?.sourceElement, '/document/body/p[1]');
-  assert.equal(result[0]?.text, 'Experience');
-  assert.equal(result[1]?.readingOrder, 2);
-  assert.equal(result[1]?.type === 'paragraph' ? result[1].numbering?.format : undefined, 'bullet');
+  const heading = result[0];
+  assert.equal(heading?.type, 'paragraph');
+  if (heading?.type === 'paragraph') {
+    assert.equal(heading.sourceElement, '/document/body/p[1]');
+    assert.equal(heading.text, 'Experience');
+  }
+  const listItem = result[1];
+  assert.equal(listItem?.type, 'paragraph');
+  if (listItem?.type === 'paragraph') {
+    assert.equal(listItem.readingOrder, 2);
+    assert.equal(listItem.numbering?.format, 'bullet');
+  }
 });
 
 test('preserves table, cell, and nested paragraph boundaries', () => {
