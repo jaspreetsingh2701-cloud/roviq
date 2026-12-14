@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { UpdateResumeDto } from './dto/update-resume.dto';
 import { PrismaService } from '../database/prisma.service';
 
 @Injectable()
@@ -49,6 +50,24 @@ export class ResumesService {
     }
 
     return resume;
+  }
+
+  async update(ownerId: string, id: string, input: UpdateResumeDto) {
+    const result = await this.prisma.resume.updateMany({
+      where: { id, ownerId },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.content !== undefined
+          ? { content: input.content as Prisma.InputJsonValue }
+          : {}),
+      },
+    });
+
+    if (result.count === 0) {
+      throw new NotFoundException('Resume not found.');
+    }
+
+    return this.findOne(ownerId, id);
   }
 
   async remove(ownerId: string, id: string): Promise<void> {
