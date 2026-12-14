@@ -804,7 +804,7 @@ export default function HomePage() {
 
           {hasDraft && resume && <section className="mt-10 space-y-5" aria-label="Resume editor">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2><p className="mt-1 text-xs text-slate-500">{activeResumeId && savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId ? 'Job-specific variant · edits are isolated from the master' : activeResumeId ? 'Master resume · canonical source for job-specific variants' : 'Unsaved draft'}</p></div>
+              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Review your content</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">{activeResumeId ? 'Edit saved resume' : 'Your resume draft'}</h2><p className="mt-1 text-xs text-slate-500">{guestMode ? 'Local browser draft · not synced to an account' : activeResumeId && savedResumes.find((item) => item.id === activeResumeId)?.parentResumeId ? 'Job-specific variant · edits are isolated from the master' : activeResumeId ? 'Master resume · canonical source for job-specific variants' : 'Unsaved draft'}</p></div>
               <button type="button" onClick={saveResume} disabled={busy} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60">{busy ? 'Saving…' : guestMode ? activeResumeId ? 'Save local changes' : 'Save locally' : activeResumeId ? 'Save changes' : 'Confirm & save resume'}</button>
             </div>
 
