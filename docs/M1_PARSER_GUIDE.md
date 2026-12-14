@@ -27,12 +27,14 @@ Keeping it in `packages/document-parser` means:
 | `src/registry.ts` | Registers one parser per format and routes parse requests. |
 | `src/pdf-parser.ts` | PDF.js adapter: validation, raw text extraction, metadata, geometry, warnings, and resource cleanup. |
 | `src/docx-package-reader.ts` | Bounded JSZip intake, DOCX required-part checks, uncompressed-size limits, and safe XML validation (M1.3.1). |
+| `src/docx-structure-extractor.ts` | OOXML body-order extraction for paragraphs, runs, tables, styles, numbering, and hyperlink relationships (M1.3.2). |
 | `src/text-reconstruction.ts` | Deterministic geometry-based line reconstruction with source-block provenance and uncertainty warnings. |
 | `src/index.ts` | Public package exports. |
 | `test/registry.test.ts` | Parser-registry contract tests. |
 | `test/pdf-parser.test.ts` | Raw PDF extraction and reconstructed-output integration tests. |
 | `test/text-reconstruction.test.ts` | Geometry, spacing, line grouping, source provenance, and uncertain-layout tests. |
 | `test/docx-package-reader.test.ts` | DOCX package validation, malformed ZIP/XML, and resource-limit tests. |
+| `test/docx-structure-extractor.test.ts` | DOCX paragraph, run, table, heading, list, hyperlink, and reading-order tests. |
 | `test/fixtures/*.pdf.b64` | Small, reviewable text-encoded PDF fixtures. |
 
 ## 3. What PDF.js does

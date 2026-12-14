@@ -11,7 +11,7 @@
   "scripts": {
     "lint": "eslint src test",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test dist/test/registry.test.js dist/test/pdf-parser.test.js dist/test/text-reconstruction.test.js dist/test/docx-package-reader.test.js"
+    "test": "tsc -p tsconfig.test.json && node --test dist/test/registry.test.js dist/test/pdf-parser.test.js dist/test/text-reconstruction.test.js dist/test/docx-package-reader.test.js dist/test/docx-structure-extractor.test.js"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",

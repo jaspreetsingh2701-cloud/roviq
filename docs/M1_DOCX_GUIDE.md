@@ -1,6 +1,6 @@
 # M1.3 — DOCX Parser Guide
 
-**Status:** M1.3.1 package reader implemented in PR #17; CI validation pending  
+**Status:** M1.3.1 package reader complete; M1.3.2 structure extraction implemented in this PR; CI validation pending  
 **Package:** `@roviq/document-parser`  
 **Milestone:** M1 — Resume Parsing
 
@@ -103,7 +103,30 @@ Out of scope:
 - Guaranteed extraction of floating text boxes, SmartArt, charts, embedded objects, or every field type.
 - Executing or following external relationships.
 
-## 8. Planned implementation sequence
+## 8. M1.3.2 — Structure extraction
+
+`DocxStructureExtractor` consumes the validated `DocxPackage` returned by `DocxPackageReader`. It does not read ZIP files itself and does not convert content into the final shared resume schema.
+
+The current structure output preserves:
+- Body paragraphs and tables in their observed XML child order.
+- Paragraph text and individual run text, including tabs and line breaks.
+- Paragraph style IDs/names and heading classification when the style definition identifies a heading.
+- Numbering ID, level, format, and level text when the numbering definitions are available.
+- Table row/cell boundaries, including multiple paragraphs and nested tables inside cells.
+- Hyperlink relationship IDs, targets, target mode, and visible link text. External targets are recorded only; they are never fetched.
+- Source part, source element path, deterministic IDs for the current parse, and a monotonically increasing observed reading-order index.
+
+The extractor intentionally does not assign page numbers or coordinates to DOCX content. It also does not claim that XML order always equals visual order in complex Word layouts. Headers/footers, floating text boxes, drawing-layer text, and full semantic HTML reconciliation remain outside this milestone.
+
+Run the focused tests with:
+
+```bash
+pnpm --filter @roviq/document-parser test
+```
+
+The fixture is generated in the test from a small OOXML package, so no personal resume content is committed.
+
+## 9. Planned implementation sequence
 
 1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors. (Implemented in PR #17; CI validation pending.)
 2. **M1.3.2 — Structure extraction:** paragraphs, runs, tables, styles, numbering, and relationship metadata in source order.
@@ -113,7 +136,7 @@ Out of scope:
 
 The dependency versions and lockfile must be updated together using pnpm; CI must continue to use the frozen lockfile. Do not hand-edit dependency resolution data.
 
-## 9. Learning sequence
+## 10. Learning sequence
 
 1. Understand DOCX as a ZIP package, not a single text file.
 2. Inspect `[Content_Types].xml` and `word/document.xml`.
