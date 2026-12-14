@@ -22,11 +22,11 @@ export const resumeSchema = z.object({
   basics: resumeBasicsSchema,
   summary: z.string().default(''),
   skills: z.array(z.string()).default([]),
-  experience: z.array(z.record(z.unknown())).default([]),
-  education: z.array(z.record(z.unknown())).default([]),
-  certifications: z.array(z.record(z.unknown())).default([]),
-  projects: z.array(z.record(z.unknown())).default([]),
-  customSections: z.array(z.record(z.unknown())).default([]),
+  experience: z.array(z.record(z.string(), z.unknown())).default([]),
+  education: z.array(z.record(z.string(), z.unknown())).default([]),
+  certifications: z.array(z.record(z.string(), z.unknown())).default([]),
+  projects: z.array(z.record(z.string(), z.unknown())).default([]),
+  customSections: z.array(z.record(z.string(), z.unknown())).default([]),
 });
 
 export type Resume = z.infer<typeof resumeSchema>;

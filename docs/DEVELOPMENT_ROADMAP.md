@@ -29,6 +29,11 @@ Build the parsing and evaluation foundation before investing heavily in the visu
 
 The sequence separates raw extraction, text reconstruction, normalization, storage, and UI so each transformation can be validated with local fixtures before external infrastructure is introduced.
 
+## Dependency and Security Maintenance
+
+- **December 2026 — dependency remediation:** Next.js and Zod were upgraded, vulnerable transitive dependency paths were addressed with scoped pnpm overrides, and the full and production audits reported no known vulnerabilities. The workspace lint, typecheck, tests, and builds passed.
+- **Ongoing:** run `pnpm audit` and `pnpm audit --prod` after dependency changes. CI blocks on the production audit; the full audit remains part of the dependency-update checklist. See [DEPENDENCY_AUDIT_GUIDE.md](./DEPENDENCY_AUDIT_GUIDE.md).
+
 ## Delivery Rules
 - Ship small, reviewable pull requests.
 - Keep CI green before starting the next phase.
