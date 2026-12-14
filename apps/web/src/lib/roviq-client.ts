@@ -117,14 +117,17 @@ export async function refreshSession(session: AuthSession): Promise<AuthSession>
 
 export async function signOut(session: AuthSession): Promise<void> {
   const config = getSupabaseConfig();
-  await fetch(`${config.url}/auth/v1/logout`, {
-    method: 'POST',
-    headers: {
-      apikey: config.anonKey,
-      Authorization: `Bearer ${session.access_token}`,
-    },
-  });
-  clearSession();
+  try {
+    await fetch(`${config.url}/auth/v1/logout`, {
+      method: 'POST',
+      headers: {
+        apikey: config.anonKey,
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    });
+  } finally {
+    clearSession();
+  }
 }
 
 export async function apiRequest<T>(
