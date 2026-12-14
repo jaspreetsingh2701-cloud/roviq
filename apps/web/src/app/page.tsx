@@ -100,7 +100,7 @@ export default function HomePage() {
           <div className="mb-8 max-w-2xl">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-indigo-600">Start with your resume</p>
             <h1 className="text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Make your experience<br className="hidden sm:block" /> work harder.</h1>
-            <p className="mt-5 text-base leading-7 text-slate-600">Upload an existing resume. Roviq will extract its content and organise what it can identify into an editable draft.</p>
+            <p className="mt-5 text-base leading-7 text-slate-600">Upload an existing resume. Roviq will extract its content and organise what it can identify into a reviewable draft.</p>
           </div>
 
           <div
