@@ -47,6 +47,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Generate Prisma Client from the checked-in schema before TypeScript checks.
+      - name: Generate Prisma Client
+        run: pnpm --filter @roviq/api db:generate
+
       # Fail CI if a production dependency has a known published advisory.
       - name: Audit production dependencies
         run: pnpm audit --prod
