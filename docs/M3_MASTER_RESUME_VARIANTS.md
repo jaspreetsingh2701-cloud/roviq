@@ -4,7 +4,7 @@ A resume without a parent is the canonical master. A job-specific variant is a s
 
 - Creating a variant copies the master's current content into a new, independently editable resume.
 - Each variant starts its own immutable version history at version 1.
-- Saving or restoring a variant affects only that variant.
+- Saving or restoring a variant affects only that variant; its role-specific title is preserved.
 - Variants can only be created from a master; nested variants are rejected.
 - Deleting a master cascades to its variants. Deleting one variant does not affect its master.
 - All reads and writes remain scoped to the authenticated owner.
