@@ -1,6 +1,15 @@
 // Keep one public entry point so applications do not depend on internal file paths.
 export { DocxPackageReader } from './docx-package-reader.js';
 export { DocxStructureExtractor } from './docx-structure-extractor.js';
+export { DocxSemanticMapper } from './docx-semantic-mapper.js';
+export type {
+  DocxSemanticBlock,
+  DocxSemanticKind,
+  DocxSemanticParagraph,
+  DocxSemanticTable,
+  DocxSemanticTableCell,
+  DocxSemanticTableRow,
+} from './docx-semantic-mapper.js';
 export type {
   DocxHyperlink,
   DocxNumbering,

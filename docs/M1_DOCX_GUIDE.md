@@ -1,6 +1,6 @@
 # M1.3 — DOCX Parser Guide
 
-**Status:** M1.3.1 package reader complete; M1.3.2 structure extraction implemented in this PR; CI validation pending  
+**Status:** M1.3.1 package reader, M1.3.2 structure extraction, and M1.3.3a OOXML semantic projection implemented; CI validation pending  
 **Package:** `@roviq/document-parser`  
 **Milestone:** M1 — Resume Parsing
 
@@ -126,13 +126,24 @@ pnpm --filter @roviq/document-parser test
 
 The fixture is generated in the test from a small OOXML package, so no personal resume content is committed.
 
-## 9. Planned implementation sequence
+## 9. M1.3.3a — Source-backed semantic projection
 
-1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors. (Implemented in PR #17; CI validation pending.)
-2. **M1.3.2 — Structure extraction:** paragraphs, runs, tables, styles, numbering, and relationship metadata in source order.
-3. **M1.3.3 — Semantic mapping:** Mammoth conversion messages and HTML semantics mapped to Roviq block kinds, reconciled with raw OOXML evidence.
-4. **M1.3.4 — Fixtures and edge cases:** generated DOCX fixtures for headings, paragraphs, lists, tables, hyperlinks, headers/footers, malformed packages, and resource limits.
-5. **M1.3.5 — Registry integration:** register PDF and DOCX parsers together and verify format dispatch.
+`DocxSemanticMapper` projects the extracted OOXML tree into semantic paragraph and table blocks. It preserves paragraph classification (heading, paragraph, list item), table row/cell boundaries, source paths, IDs, reading order, numbering metadata, and hyperlink metadata. It is a deterministic projection; it does not call Mammoth, infer page geometry, or mutate source evidence. Mammoth HTML reconciliation remains a separate follow-up so its dependency and lockfile can be introduced and tested together.
+
+Run the focused tests with:
+
+```bash
+pnpm --filter @roviq/document-parser test
+```
+
+## 10. Planned implementation sequence
+
+1. **M1.3.1 — DOCX package reader:** bounded ZIP intake, required-part validation, safe XML parsing, and typed errors. (Complete; PR #17.)
+2. **M1.3.2 — Structure extraction:** paragraphs, runs, tables, styles, numbering, and relationship metadata in source order. (Complete; PR #19.)
+3. **M1.3.3a — Semantic projection:** source-backed OOXML paragraph and table semantics mapped into stable semantic blocks. (This PR.)
+4. **M1.3.3b — Mammoth reconciliation:** conversion messages and HTML semantics compared with raw OOXML evidence.
+5. **M1.3.4 — Fixtures and edge cases:** generated DOCX fixtures for headings, paragraphs, lists, tables, hyperlinks, headers/footers, malformed packages, and resource limits.
+6. **M1.3.5 — Registry integration:** register PDF and DOCX parsers together and verify format dispatch.
 
 The dependency versions and lockfile must be updated together using pnpm; CI must continue to use the frozen lockfile. Do not hand-edit dependency resolution data.
 
