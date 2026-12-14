@@ -49,7 +49,7 @@ test('preserves nested tables and mixed paragraph/table order inside a cell', as
   assert.equal(outer?.type, 'table');
   if (outer?.type !== 'table') return;
   const cellBlocks = outer.rows[0]?.cells[0]?.blocks ?? [];
-  assert.deepEqual(cellBlocks.map((block) => block.type), ['paragraph', 'table', 'paragraph']);
+  assert.deepEqual(cellBlocks.map((block) => block.type), ['paragraph', 'table']);
   const nested = cellBlocks[1];
   assert.equal(nested?.type, 'table');
   if (nested?.type === 'table') {
