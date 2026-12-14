@@ -231,7 +231,7 @@ export class DocxStructureExtractor {
       const runs = collectRunNodes(node).map((run) => {
         const runStyle = attribute(children(children(run, 'rPr')[0], 'rStyle')[0], 'val');
         return {
-          text: collectText(children(run, 't').length ? { t: children(run, 't') } : run),
+          text: collectText(run),
           ...(runStyle ? { styleId: runStyle } : {}),
         };
       });
