@@ -94,11 +94,11 @@ test('marks unavailable DOCX visual checks as unknown', () => {
 
 test('flags repeated extracted text and parser warnings', () => {
   const base = parsedDocument();
-  const first = base.pages[0]!.blocks[0]!;
+  const repeated = base.pages[0]!.blocks[1]!;
   const report = analyzeAtsXray(parsedDocument({
     pages: [{
       ...base.pages[0]!,
-      blocks: [...base.pages[0]!.blocks, { ...first, id: 'b3', readingOrder: 2 }],
+      blocks: [...base.pages[0]!.blocks, { ...repeated, id: 'b3', readingOrder: 2 }],
     }],
     warnings: [{ code: 'LOW_TEXT_DENSITY', message: 'Very little selectable text.', pageNumber: 1 }],
   }));
