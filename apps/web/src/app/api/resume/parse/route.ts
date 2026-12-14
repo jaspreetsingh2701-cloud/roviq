@@ -82,8 +82,21 @@ export async function POST(request: Request) {
         : 422;
       return NextResponse.json({ error: error.message, code: error.code }, { status });
     }
+    // Keep implementation details in server logs while returning a safe,
+    // actionable message to the browser. This makes parser failures diagnosable.
+    console.error('[resume-parser] Unexpected extraction failure', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      cause: error instanceof Error && error.cause instanceof Error
+        ? { name: error.cause.name, message: error.cause.message, stack: error.cause.stack }
+        : undefined,
+    });
     return NextResponse.json(
-      { error: 'We could not process this document. Please check the file and try again.' },
+      {
+        error: 'We could not extract this PDF. Please try another PDF with selectable text. If the problem continues, share the server log with support.',
+        code: 'PARSER_FAILURE',
+      },
       { status: 500 },
     );
   }
