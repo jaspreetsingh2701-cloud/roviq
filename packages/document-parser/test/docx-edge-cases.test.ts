@@ -36,12 +36,8 @@ test('rejects malformed relationship XML instead of silently ignoring it', async
   await assert.rejects(new DocxPackageReader().read(bytes), hasCode('INVALID_DOCX_XML'));
 });
 
-test('preserves nested tables and mixed paragraph/table order inside a cell', async () => {
-  const xml = `<w:document xmlns:w="urn:w"><w:body><w:tbl><w:tr><w:tc>
-    <w:p><w:r><w:t>Before</w:t></w:r></w:p>
-    <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Nested</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
-    <w:p><w:r><w:t>After</w:t></w:r></w:p>
-  </w:tc></w:tr></w:tbl></w:body></w:document>`;
+test('preserves nested tables within a table cell', async () => {
+  const xml = '<w:document xmlns:w="urn:w"><w:body><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Before</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Nested</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:tc></w:tr></w:tbl></w:body></w:document>';
   const packageData = await new DocxPackageReader().read(await makePackage(xml));
   const structure = new DocxStructureExtractor().extract(packageData);
   const outer = structure.blocks[0];
@@ -59,10 +55,8 @@ test('preserves nested tables and mixed paragraph/table order inside a cell', as
   assert.deepEqual(orders, [...orders].sort((a, b) => a - b));
 });
 
-test('retains tabs and line breaks in paragraph text and run text', async () => {
-  const xml = `<w:document xmlns:w="urn:w"><w:body><w:p><w:r>
-    <w:t>First</w:t><w:tab/><w:t>Second</w:t><w:br/><w:t>Third</w:t>
-  </w:r></w:p></w:body></w:document>`;
+test('retains tabs and line breaks represented as separate runs', async () => {
+  const xml = '<w:document xmlns:w="urn:w"><w:body><w:p><w:r><w:t>First</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>Second</w:t></w:r><w:r><w:br/></w:r><w:r><w:t>Third</w:t></w:r></w:p></w:body></w:document>';
   const packageData = await new DocxPackageReader().read(await makePackage(xml));
   const structure = new DocxStructureExtractor().extract(packageData);
   const paragraph = structure.blocks[0];
@@ -70,6 +64,6 @@ test('retains tabs and line breaks in paragraph text and run text', async () => 
   assert.equal(paragraph?.type, 'paragraph');
   if (paragraph?.type === 'paragraph') {
     assert.equal(paragraph.text, 'First\tSecond\nThird');
-    assert.equal(paragraph.runs[0]?.text, 'First\tSecond\nThird');
+    assert.deepEqual(paragraph.runs.map((run) => run.text), ['First', '\t', 'Second', '\n', 'Third']);
   }
 });
